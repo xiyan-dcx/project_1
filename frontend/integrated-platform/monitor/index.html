@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kubernetes 集群监控</title>
+    <script type="module" crossorigin src="/monitor/assets/index-platform-monitor-brand.js?v=7905e7d1a3"></script>
+    <link rel="stylesheet" crossorigin href="/monitor/assets/index-DzW3lnfy.css">
+    <link rel="stylesheet" href="/monitor/platform-monitor.css">
+  <style>
+header:has(>.monitor-breadcrumb) > .monitor-system-tag{display:none!important}
+header:has(>.monitor-breadcrumb) > .platform-system-switch{margin-left:auto;margin-right:12px}
+html.monitor-dark #monitor-theme{background:transparent!important;color:var(--research-ink)!important}
+</style><link rel="stylesheet" href="/shared/research.css">
+<link rel="stylesheet" href="/shared/system-switch.css"><script defer src="/shared/system-switch.js"></script></head>
+  <body class="research-unified">
+    <div id="app"></div>
+  <a class="work-copy-home" href="/">← 返回首页</a>
+<style>
+.monitor-sidebar .monitor-home-link { display: none !important; }
+.work-copy-home { position: fixed; left: 16px; bottom: 55px; z-index: 9999; display: grid; place-items: center; width:132px; height:32px; border-radius:999px; background:linear-gradient(#2b6198,#184475); color:white; text-decoration:none; font: 500 11px "Microsoft YaHei",sans-serif; box-shadow:0 4px 0 #0d2f55; }
+.work-copy-home:hover { transform:translateY(-2px); }
+</style>
+<script>
+const syncMonitorBrand = () => {
+  const label = document.querySelector('.monitor-brand > span:last-child');
+  if (label && label.textContent !== '集群监控') label.textContent = '集群监控';
+};
+syncMonitorBrand();
+new MutationObserver(syncMonitorBrand).observe(document.getElementById('app'), {
+  childList: true, subtree: true, characterData: true
+});
+</script>
+<button id="monitor-theme" class="research-theme-button" type="button"><span class="research-theme-icon" aria-hidden="true"></span><span class="research-theme-label">深色</span></button><script>
+(() => {
+ const button=document.getElementById('monitor-theme');
+ function sync(){
+  const dark=(document.cookie.match(/(?:^|; )research_theme=(dark|light)/)?.[1] || localStorage.getItem('snowapi-portal-theme'))==='dark';
+  document.documentElement.classList.toggle('monitor-dark',dark);
+  document.documentElement.classList.toggle('dark',dark);
+  button.querySelector('.research-theme-label').textContent=dark?'浅色':'深色';
+  button.setAttribute('aria-pressed',String(dark));
+  button.querySelector('.research-theme-icon').innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5">'+(dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20 15A8.5 8.5 0 019 4a8.5 8.5 0 1011 11z"/>')+'</svg>';
+  button.setAttribute('aria-label',dark?'切换为浅色模式':'切换为深色模式');
+ }
+ button.onclick=()=>{
+  const mode=document.documentElement.classList.contains('monitor-dark')?'light':'dark';
+  document.cookie='research_theme='+mode+'; Path=/; SameSite=Lax; Max-Age=31536000';
+  localStorage.setItem('snowapi-portal-theme',mode);
+  sync();
+ };
+ function mount(){const bar=document.querySelector('.monitor-breadcrumb')?.parentElement;if(bar&&button.parentNode!==bar)bar.append(button);}
+ new MutationObserver(mount).observe(document.getElementById('app'),{childList:true,subtree:true});
+ sync();mount();window.addEventListener('focus',sync);
+})();
+</script></body>
+</html>

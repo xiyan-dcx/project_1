@@ -1,0 +1,32 @@
+.platform-system-switch {position:relative;flex:none;color:var(--research-ink);font:400 13px/1 var(--research-font);z-index:45}
+.platform-system-switch summary {display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:34px;padding:0 13px;cursor:pointer;list-style:none;border:1px solid var(--research-line);border-radius:999px;background:transparent;color:inherit;white-space:nowrap}
+.platform-system-switch summary::-webkit-details-marker {display:none}
+.platform-system-switch nav {position:absolute;top:calc(100% + 6px);right:0;width:150px;padding:5px;border:1px solid var(--research-line);border-radius:12px;background:var(--research-surface);box-shadow:0 8px 24px #10284224}
+.platform-system-switch nav a {display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:7px;color:inherit;text-decoration:none}
+.platform-system-switch nav a:hover,.platform-system-switch nav a:focus-visible,.platform-system-switch nav a[aria-current] {background:var(--research-inset);color:var(--research-blue)}
+.platform-system-switch nav a[aria-current]::after {content:'✓'}
+[data-platform-system-number]{display:none!important}
+.platform-system-switch{order:90}
+.platform-system-switch + button{order:91}
+.page-header > .platform-system-switch { margin-inline-start: auto; }
+.page-header > .platform-system-switch + .theme-toggle { margin-inline-start: 0 !important; }
+.platform-system-switch > summary {
+  width:100px;
+  height:32px;
+  padding:0 12px;
+  border:1px solid #214d80;
+  background:linear-gradient(180deg,#2b6198,#184475);
+  color:white;
+  font:500 11px/1 var(--research-font);
+  box-shadow:0 4px 0 #0d2f55,0 10px 24px #123e693d,inset 0 1px 0 #ffffff30;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.platform-system-switch > summary:hover {
+  transform:translateY(-3px);
+  box-shadow:0 7px 0 #0d2f55,0 14px 28px #123e694d;
+}
+.platform-system-switch > summary:active {
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #0d2f55,0 5px 12px #123e6930;
+}
+.platform-system-switch > summary:focus-visible {outline:3px solid #83b4dd;outline-offset:4px}
