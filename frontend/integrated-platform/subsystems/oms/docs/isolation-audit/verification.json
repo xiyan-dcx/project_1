@@ -1,0 +1,34 @@
+{
+  "source": "/home/gaoruiyang/OMS",
+  "target": "/home/gaoruiyang/OMS-vue",
+  "original_unchanged": true,
+  "original_files_hashed": 4871,
+  "changed_original_paths": [],
+  "independent_copy_verified": true,
+  "unsafe_copy_entries": [],
+  "copied_source_files": 1998,
+  "copied_source_bytes": 2283352556,
+  "excluded_entries": 3140,
+  "exclusions_by_reason": {
+    "secret/configuration file; .env.example regenerated separately": 3,
+    "environment, dependency, cache, temporary, IDE, or secret directory": 3122,
+    "redundant generated delivery archive; nested credentials cannot be assumed safe": 1,
+    "compiled cache or temporary/backup file": 10,
+    "symlink: never followed or copied": 4
+  },
+  "symlinks_skipped": [
+    ".venv/lib64",
+    ".venv/bin/python",
+    ".venv/bin/python3",
+    ".venv/bin/python3.10"
+  ],
+  "sanitized_environment_example": "all values blank; variable names retained",
+  "project_code_executed": false,
+  "api_calls_made": false,
+  "git_initialized": false,
+  "verification_unix": 1789637480.459991,
+  "restored_false_positive_business_files": 8,
+  "total_files": 2008,
+  "total_bytes": 2287416128,
+  "allocated_bytes": 2291892224
+}

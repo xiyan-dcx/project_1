@@ -1,0 +1,19 @@
+{
+  "spec": {
+    "template": {
+      "spec": {
+        "containers": [
+          {
+            "name": "grafana",
+            "env": [
+              {
+                "name": "GF_DASHBOARDS_MIN_REFRESH_INTERVAL",
+                "value": "3s"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -2,6 +2,8 @@
 import type { DiagnosticFinding } from '../../api/diagnosis'
 import { formatLabel } from '../../api/labels'
 import EvidenceList from './EvidenceList.vue'
+import StatusBadge from '../StatusBadge.vue'
+import { getDiagnosticTone } from '../statusTones'
 
 const props = defineProps<{ findings: DiagnosticFinding[]; emptyText?: string }>()
 </script>
@@ -17,7 +19,7 @@ const props = defineProps<{ findings: DiagnosticFinding[]; emptyText?: string }>
       <p v-if="finding.description">{{ finding.description }}</p>
       <dl v-if="finding.confidence || finding.severity || finding.hosts.length || finding.services.length" class="finding-meta">
         <div v-if="finding.confidence"><dt>置信度</dt><dd class="tag">{{ formatLabel(finding.confidence) }}</dd></div>
-        <div v-if="finding.severity"><dt>严重度</dt><dd class="tag">{{ formatLabel(finding.severity) }}</dd></div>
+        <div v-if="finding.severity"><dt>严重度</dt><dd><StatusBadge :tone="getDiagnosticTone(finding.severity)">{{ formatLabel(finding.severity) }}</StatusBadge></dd></div>
         <div v-if="finding.hosts.length"><dt>影响主机</dt><dd class="monospace-tag tabular-nums">{{ finding.hosts.join(' / ') }}</dd></div>
         <div v-if="finding.services.length"><dt>影响服务</dt><dd class="tag">{{ finding.services.join(' / ') }}</dd></div>
       </dl>

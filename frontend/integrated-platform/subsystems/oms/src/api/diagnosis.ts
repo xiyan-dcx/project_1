@@ -246,9 +246,9 @@ export function buildTopologyMermaid(topology: DiagnosticTopology, primaryHost =
   const identifiers = new Map(topology.hosts.map((host, index) => [host, `host_${index}`]))
   const lines = [
     'flowchart LR',
-    'classDef host fill:#ffffff,stroke:#737373,color:#171717,stroke-width:1px',
-    'classDef primary fill:#ffffff,stroke:#000000,color:#171717,stroke-width:3px',
-    'classDef impacted fill:#ffffff,stroke:#737373,color:#171717,stroke-width:2px,stroke-dasharray:5 3',
+    'classDef host stroke-width:1px',
+    'classDef primary stroke-width:3px',
+    'classDef impacted stroke-width:2px,stroke-dasharray:5 3',
   ]
   for (const host of topology.hosts) {
     const status = host === primaryHost ? 'primary' : impactedHosts.has(host) ? 'impacted' : 'host'

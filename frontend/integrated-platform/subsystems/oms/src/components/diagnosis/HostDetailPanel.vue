@@ -8,6 +8,8 @@ import {
 import { formatLabel } from '../../api/labels'
 import FindingsList from './FindingsList.vue'
 import TokenUsage from './TokenUsage.vue'
+import StatusBadge from '../StatusBadge.vue'
+import { getDiagnosticTone } from '../statusTones'
 
 const props = defineProps<{ hosts: DiagnosticHost[]; recordId: string; routeKey: string; primaryHost: string }>()
 const selectedAddress = ref('')
@@ -87,7 +89,7 @@ onBeforeUnmount(() => requestController?.abort())
         <template v-else-if="analysis">
           <div class="analysis-header">
             <h4 class="monospace tabular-nums">{{ selectedAddress }}</h4>
-            <span data-slot="badge" data-variant="outline">风险 {{ formatLabel(analysis.risk) }}</span>
+            <StatusBadge :tone="getDiagnosticTone(analysis.risk)">风险 {{ formatLabel(analysis.risk) }}</StatusBadge>
             <span data-slot="badge">置信度 {{ formatLabel(analysis.confidence) }}</span>
           </div>
           <p class="summary">{{ analysis.summary || '暂无主机摘要。' }}</p>
@@ -101,7 +103,7 @@ onBeforeUnmount(() => requestController?.abort())
             <li v-for="(service, index) in analysis.services" :key="index">
               <div class="service-top">
                 <strong>{{ service.name || '未命名服务' }}</strong>
-                <span data-slot="badge" data-variant="outline">风险 {{ formatLabel(service.risk) }}</span>
+                <StatusBadge :tone="getDiagnosticTone(service.risk)">风险 {{ formatLabel(service.risk) }}</StatusBadge>
               </div>
               <p>{{ service.summary || '未提供评估说明。' }}</p>
             </li>
@@ -168,7 +170,7 @@ h3 {
   color: var(--foreground);
   background: var(--rainflow-surface-inset);
   border-color: var(--foreground);
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.05);
+  box-shadow: var(--host-selection-shadow);
 }
 
 .host-pill:disabled {
@@ -179,8 +181,8 @@ h3 {
   font-size: 0.6875rem;
   padding: 1px 6px;
   border-radius: var(--radius-4xl);
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--foreground);
+  color: var(--background);
   font-weight: 500;
 }
 

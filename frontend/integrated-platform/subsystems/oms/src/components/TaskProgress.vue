@@ -4,6 +4,8 @@ import { Activity, X } from 'lucide-vue-next'
 import { useTasksStore } from '../stores/tasks'
 import { errorMessage } from '../api/client'
 import { formatLabel } from '../api/labels'
+import StatusBadge from './StatusBadge.vue'
+import { TASK_STATUS_TONES } from './statusTones'
 
 const tasks = useTasksStore()
 
@@ -27,9 +29,9 @@ async function confirmStop() {
           <Activity :size="15" :stroke-width="1.75" />
         </span>
         <strong class="task-heading">诊断任务</strong>
-        <span data-slot="badge" :data-variant="tasks.running ? 'default' : 'outline'">
+        <StatusBadge :tone="TASK_STATUS_TONES[tasks.task.status]">
           {{ formatLabel(tasks.task.status) }}
-        </span>
+        </StatusBadge>
         <span class="task-percentage tabular-nums">{{ Math.max(0, Math.min(100, tasks.task.progress)) }}%</span>
       </div>
       <div class="toolbar-actions">
@@ -40,7 +42,7 @@ async function confirmStop() {
       </div>
     </div>
     <p class="task-panel-message" role="status">{{ tasks.task.message }}</p>
-    <el-progress :percentage="Math.max(0, Math.min(100, tasks.task.progress))" :show-text="false" :stroke-width="5" color="var(--primary)" />
+    <el-progress :percentage="Math.max(0, Math.min(100, tasks.task.progress))" :show-text="false" :stroke-width="5" color="var(--foreground)" />
     <p v-if="tasks.error" class="error-text" role="alert">连接状态：{{ tasks.error }}。正在尝试恢复。</p>
     <small class="muted">收起面板不会停止任务。服务重启会中断正在运行的任务，历史任务状态会保留。</small>
   </section>

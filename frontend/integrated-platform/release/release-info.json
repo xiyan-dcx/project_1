@@ -1,0 +1,11 @@
+{
+  "builtAt": "2026-11-26T13:00:38.848Z",
+  "backend": "http://10.160.111.149",
+  "ports": {
+    "home": 5190,
+    "oms": 5191,
+    "scheduler": 5192,
+    "storage": 5193,
+    "inference": 5194
+  }
+}

@@ -40,3 +40,23 @@ export interface DiagnosisTask {
   event_ids: string[]
   completed_at?: string
 }
+
+export interface AccuracyCount {
+  correct: number
+  total: number
+}
+
+export interface EvaluationSuite {
+  suite: string
+  suite_id: string
+  generated_at: string | null
+  sources: string[]
+  root_cause: AccuracyCount
+  primary_host: AccuracyCount
+}
+
+export interface EvaluationSummary {
+  suites: EvaluationSuite[]
+  total: { root_cause: AccuracyCount; primary_host: AccuracyCount }
+  warnings: string[]
+}

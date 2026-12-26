@@ -90,6 +90,17 @@ describe('diagnosis normalization', () => {
 })
 
 describe('truthful topology generation', () => {
+  it('generates parser-compatible node styles while leaving theme colors to CSS', async () => {
+    const graph = buildTopologyMermaid(normalizeTopology({ hosts: ['primary', 'impacted'], edges: [['primary', 'impacted']] }), 'primary')
+    const { default: mermaid } = await import('mermaid')
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' })
+    // Parse style declarations without requiring a browser DOM for label sanitization.
+    const styleDeclarations = graph.split('\n').slice(0, 4).join('\n')
+    await expect(mermaid.parse(styleDeclarations)).resolves.toMatchObject({ diagramType: 'flowchart-v2' })
+    expect(graph).not.toMatch(/fill:|color:|stroke:#|var\(/)
+    expect(graph).toContain('classDef primary stroke-width:3px')
+  })
+
   it('includes an explicitly diagnosed primary host without manufacturing analysis or edges', () => {
     const diagnosis = normalizeDiagnosis({ event_diagnosis: { primary_failed_host: 'fault-host' } })
     expect(diagnosis.topology.hosts).toEqual(['fault-host'])

@@ -1,0 +1,157 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "DaemonSet",
+  "metadata": {
+    "name": "node-exporter-jetson",
+    "namespace": "monitoring",
+    "labels": {
+      "app.kubernetes.io/component": "exporter",
+      "app.kubernetes.io/name": "node-exporter",
+      "app.kubernetes.io/part-of": "kube-prometheus",
+      "app.kubernetes.io/version": "1.9.1"
+    }
+  },
+  "spec": {
+    "revisionHistoryLimit": 10,
+    "selector": {
+      "matchLabels": {
+        "app.kubernetes.io/component": "exporter",
+        "app.kubernetes.io/name": "node-exporter",
+        "app.kubernetes.io/part-of": "kube-prometheus",
+        "scheduler-display/monitoring": "jetson"
+      }
+    },
+    "template": {
+      "metadata": {
+        "annotations": {
+          "kubectl.kubernetes.io/default-container": "node-exporter",
+          "kubectl.kubernetes.io/restartedAt": "2026-07-03T16:14:44+08:00"
+        },
+        "creationTimestamp": null,
+        "labels": {
+          "app.kubernetes.io/component": "exporter",
+          "app.kubernetes.io/name": "node-exporter",
+          "app.kubernetes.io/part-of": "kube-prometheus",
+          "app.kubernetes.io/version": "1.9.1",
+          "scheduler-display/monitoring": "jetson"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": true,
+        "containers": [
+          {
+            "args": [
+              "--web.listen-address=:9100",
+              "--path.sysfs=/host/sys",
+              "--path.rootfs=/host/root",
+              "--path.udev.data=/host/root/run/udev/data",
+              "--no-collector.wifi",
+              "--no-collector.hwmon",
+              "--no-collector.btrfs",
+              "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/k3s/containerd/.+|var/lib/docker/.+|var/lib/kubelet/pods/.+)($|/)",
+              "--collector.netclass.ignored-devices=^(veth.*|[a-f0-9]{15})$",
+              "--collector.netdev.device-exclude=^(veth.*|[a-f0-9]{15})$",
+              "--no-collector.cpufreq",
+              "--no-collector.thermal_zone",
+              "--path.procfs=/host/root/proc"
+            ],
+            "image": "docker.io/library/sd-node-exporter-arm64:v1.9.1",
+            "imagePullPolicy": "Never",
+            "name": "node-exporter",
+            "ports": [
+              {
+                "containerPort": 9100,
+                "name": "http",
+                "protocol": "TCP"
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "50m",
+                "memory": "48Mi"
+              },
+              "limits": {
+                "cpu": "200m",
+                "memory": "128Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "add": [
+                  "SYS_TIME"
+                ],
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "readOnlyRootFilesystem": true
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/host/sys",
+                "mountPropagation": "HostToContainer",
+                "name": "sys",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/host/root",
+                "mountPropagation": "HostToContainer",
+                "name": "root",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirstWithHostNet",
+        "hostPID": true,
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "arm64"
+        },
+        "priorityClassName": "system-cluster-critical",
+        "restartPolicy": "Always",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+          "runAsGroup": 65534,
+          "runAsNonRoot": true,
+          "runAsUser": 65534
+        },
+        "serviceAccount": "node-exporter",
+        "serviceAccountName": "node-exporter",
+        "terminationGracePeriodSeconds": 30,
+        "tolerations": [
+          {
+            "operator": "Exists"
+          }
+        ],
+        "volumes": [
+          {
+            "hostPath": {
+              "path": "/sys",
+              "type": ""
+            },
+            "name": "sys"
+          },
+          {
+            "hostPath": {
+              "path": "/",
+              "type": ""
+            },
+            "name": "root"
+          }
+        ],
+        "hostNetwork": true
+      }
+    },
+    "updateStrategy": {
+      "rollingUpdate": {
+        "maxSurge": 0,
+        "maxUnavailable": "10%"
+      },
+      "type": "RollingUpdate"
+    }
+  }
+}

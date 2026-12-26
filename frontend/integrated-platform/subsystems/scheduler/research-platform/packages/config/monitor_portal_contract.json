@@ -1,0 +1,9 @@
+{
+  "systemId": "cluster-monitor",
+  "systemName": "Kubernetes 集群监控",
+  "pageBasePath": "/monitor/",
+  "apiBasePath": "/monitor/api/monitor",
+  "backendOrigin": "http://10.166.33.36:5173",
+  "backendApiPath": "/api/monitor",
+  "demoUrl": "http://10.166.33.36:5173/monitor/"
+}

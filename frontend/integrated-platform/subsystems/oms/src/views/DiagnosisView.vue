@@ -14,6 +14,8 @@ import PropagationPanel from '../components/diagnosis/PropagationPanel.vue'
 import TopologyPanel from '../components/diagnosis/TopologyPanel.vue'
 import HostDetailPanel from '../components/diagnosis/HostDetailPanel.vue'
 import TokenUsage from '../components/diagnosis/TokenUsage.vue'
+import StatusBadge from '../components/StatusBadge.vue'
+import { getDiagnosticTone } from '../components/statusTones'
 
 const route = useRoute()
 const router = useRouter()
@@ -235,7 +237,7 @@ onBeforeUnmount(() => {
               >
                 <span class="event-row-top">
                   <span class="source-pill">{{ record.source === 'real' ? '真实事件' : record.source === 'mock' ? '模拟事件' : '未知来源' }}</span>
-                  <span class="severity-text">{{ formatLabel(record.overall_severity) }}</span>
+                  <StatusBadge :tone="getDiagnosticTone(record.overall_severity)" class="severity-text">{{ formatLabel(record.overall_severity) }}</StatusBadge>
                 </span>
                 <strong class="event-id monospace">{{ record.event_id }}</strong>
                 <span class="event-summary">{{ record.summary || '暂无事件摘要' }}</span>
@@ -536,7 +538,7 @@ summary {
 }
 
 .severity-text {
-  font-weight: 500;
+  font-size: inherit;
 }
 
 .event-id {

@@ -1,9 +1,10 @@
 /* ============================================================================
- * SnowAPI Design Tokens (Monochrome OKLCH + Surface Derivation + Rainflow Skin)
+ * SnowAPI Design Tokens (Brand + Semantic OKLCH + Rainflow Skin)
  * Ported for OMS-vue (Vue 3 + Element Plus, zero Tailwind runtime dependency).
  * ========================================================================== */
 
 :root {
+  --theme-color-scheme: light;
   --font-sans:
     'Public Sans Variable', 'Public Sans', ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
@@ -43,53 +44,92 @@
   --app-sidebar-width: 14.75rem;
   --max-content-width: 86rem;
 
-  /* Pure Monochrome OKLCH poles & surface derivations */
+  /* Neutral surfaces; brand blue is reserved for actions and brand elements. */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(0.975 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.145 0 0);
-  --primary-foreground: oklch(1 0 0);
+  --primary: oklch(52% 0.17 258);
+  --primary-foreground: oklch(99% 0 0);
   --secondary: oklch(0.95 0 0);
   --secondary-foreground: oklch(0.2 0 0);
   --muted: oklch(0.965 0 0);
   --muted-foreground: oklch(0.45 0 0);
-  --accent: color-mix(in oklch, var(--primary) 8%, var(--background));
+  --accent: color-mix(in oklab, var(--primary) 8%, var(--background));
   --accent-foreground: oklch(0.145 0 0);
 
-  --destructive: oklch(0.22 0 0);
+  --destructive: oklch(58% 0.21 27);
   --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.28 0 0);
+  --success: oklch(62% 0.13 160);
   --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.42 0 0);
+  --warning: oklch(76% 0.15 80);
   --warning-foreground: oklch(0.145 0 0);
-  --info: oklch(0.36 0 0);
+  --info: oklch(58% 0.15 255);
+  --info-ink: oklch(48% 0.15 255);
   --info-foreground: oklch(0.985 0 0);
   --neutral: oklch(0.55 0 0);
   --neutral-foreground: oklch(0.145 0 0);
 
   --border: oklch(0.91 0 0);
   --input: oklch(0.84 0 0);
-  --ring: oklch(0.42 0 0);
+  --ring: oklch(52% 0.17 258);
 
-  /* Monochrome chart ramp */
-  --chart-1: oklch(0.18 0 0);
-  --chart-2: oklch(0.36 0 0);
-  --chart-3: oklch(0.54 0 0);
-  --chart-4: oklch(0.68 0 0);
-  --chart-5: oklch(0.82 0 0);
+  --risk-critical: oklch(58% 0.21 27);
+  --risk-critical-ink: oklch(48% 0.19 27);
+  --risk-high: oklch(66% 0.18 47);
+  --risk-high-ink: oklch(52% 0.16 45);
+  --risk-watch: oklch(76% 0.15 80);
+  --risk-watch-ink: oklch(52% 0.12 70);
+  --risk-low: oklch(62% 0.13 160);
+  --risk-low-ink: oklch(45% 0.10 160);
+  --badge-tint: 13%;
+  --badge-line: 35%;
+  --host-tint: 4%;
+  --host-line: 55%;
+  --kpi-tint: 6%;
+  --chip-tint: 11%;
+  --chip-line: 18%;
+  --chip-ink: var(--primary);
+  --area-opacity: 0.16;
+
+  /* Preserve the existing neutral Mermaid palette in light mode. */
+  --topology-node-fill: #ffffff;
+  --topology-node-ink: #171717;
+  --topology-node-line: #737373;
+  --topology-primary-line: #000000;
+  --topology-surface: #fdfdfc;
+  --topology-line: #696969;
+  --topology-secondary: #f5f5f3;
+  --topology-tertiary: #f0f0ee;
+  --selection-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+  --host-selection-shadow: 0 1px 2px oklch(0 0 0 / 0.05);
+
+  --chart-1: oklch(52% 0.17 258);
+  --chart-2: oklch(66% 0.18 47);
+  --chart-3: oklch(62% 0.13 160);
+  --chart-4: oklch(76% 0.15 80);
+  --chart-5: oklch(55% 0.02 250);
+
+  /* Element Plus reads the complete runtime ramp, including disabled/hover states. */
+  --el-color-primary: #1c65c8;
+  --el-color-primary-light-3: #6093d8;
+  --el-color-primary-light-5: #8eb2e4;
+  --el-color-primary-light-7: #bbd1ee;
+  --el-color-primary-light-8: #d2e0f4;
+  --el-color-primary-light-9: #e8f0fa;
+  --el-color-primary-dark-2: #1651a0;
 
   /* Sidebar derivation */
-  --sidebar: color-mix(in oklch, var(--foreground) 1.5%, var(--background));
+  --sidebar: color-mix(in oklab, var(--foreground) 1.5%, var(--background));
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.145 0 0);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: color-mix(in oklch, var(--foreground) 6%, var(--background));
-  --sidebar-accent-foreground: oklch(0.145 0 0);
-  --sidebar-border: color-mix(in oklch, var(--foreground) 8%, var(--background));
-  --sidebar-ring: oklch(0.42 0 0);
+  --sidebar-primary: oklch(52% 0.17 258);
+  --sidebar-primary-foreground: oklch(99% 0 0);
+  --sidebar-accent: oklch(95% 0.03 258);
+  --sidebar-accent-foreground: oklch(45% 0.16 258);
+  --sidebar-border: color-mix(in oklab, var(--foreground) 8%, var(--background));
+  --sidebar-ring: oklch(52% 0.17 258);
 
   /* Rainflow 3-tier surfaces */
   --rainflow-surface: oklch(0.968 0.002 95);
@@ -100,10 +140,10 @@
   /* Table tokens */
   --table-row: var(--rainflow-surface-inset);
   --table-header: var(--rainflow-surface-strong);
-  --table-header-hover: color-mix(in oklch, var(--foreground) 6%, var(--background));
-  --table-row-hover: color-mix(in oklch, var(--foreground) 3.5%, var(--rainflow-surface-inset));
-  --table-row-selected: color-mix(in oklch, var(--foreground) 6%, var(--rainflow-surface-inset));
-  --table-disabled: color-mix(in oklch, var(--foreground) 3%, var(--background));
+  --table-header-hover: color-mix(in oklab, var(--foreground) 6%, var(--background));
+  --table-row-hover: color-mix(in oklab, var(--foreground) 3.5%, var(--rainflow-surface-inset));
+  --table-row-selected: color-mix(in oklab, var(--foreground) 6%, var(--rainflow-surface-inset));
+  --table-disabled: color-mix(in oklab, var(--foreground) 3%, var(--background));
 
   /* Floating & Toast independent tokens */
   --floating-surface: oklch(1 0 0);
@@ -114,7 +154,7 @@
   --floating-shadow: 0 12px 36px oklch(0 0 0 / 0.1);
   --notice-surface: oklch(1 0 0);
   --notice-ink: oklch(0.165 0 0);
-  --notice-error: oklch(0.32 0 0);
+  --notice-error: var(--risk-critical-ink);
   --notice-border: oklch(0.88 0.002 95);
   --notice-shadow: 0 8px 28px oklch(0 0 0 / 0.11);
 
@@ -142,87 +182,135 @@
   --duration-slow: 260ms;
 }
 
-/* Dark mode pole reversal: charcoal canvas + brighter elevated cards */
-.dark {
-  --background: oklch(0.205 0 0);
-  --foreground: oklch(0.965 0 0);
-  --card: oklch(0.255 0 0);
-  --card-foreground: oklch(0.965 0 0);
-  --popover: oklch(0.275 0 0);
-  --popover-foreground: oklch(0.965 0 0);
-  --primary: oklch(0.965 0 0);
-  --primary-foreground: oklch(0.165 0 0);
-  --secondary: oklch(0.305 0 0);
-  --secondary-foreground: oklch(0.95 0 0);
-  --muted: oklch(0.285 0 0);
-  --muted-foreground: oklch(0.76 0 0);
-  --accent: color-mix(in oklch, var(--primary) 14%, var(--background));
-  --accent-foreground: oklch(0.985 0 0);
+/* Dark palette is inherited from html; the light-only body skin cannot override it. */
+html.dark {
+  color-scheme: dark;
+  --theme-color-scheme: dark;
+  --background: oklch(16.5% 0.02 255);
+  --foreground: oklch(96% 0.005 255);
+  --card: oklch(20.5% 0.024 255);
+  --card-foreground: oklch(96% 0.005 255);
+  --popover: oklch(22.5% 0.026 255);
+  --popover-foreground: oklch(96% 0.005 255);
+  --secondary: oklch(25% 0.028 255);
+  --secondary-foreground: oklch(96% 0.005 255);
+  --muted: oklch(23% 0.026 255);
+  --muted-foreground: oklch(70% 0.02 255);
+  --accent: color-mix(in oklab, var(--primary) 12%, var(--card));
+  --accent-foreground: oklch(96% 0.005 255);
+  --border: oklch(29% 0.03 255);
+  --input: oklch(33% 0.03 255);
+  --primary: oklch(78% 0.12 210);
+  --primary-foreground: oklch(18% 0.03 255);
+  --ring: oklch(78% 0.12 210);
 
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 18%);
-  --ring: oklch(0.78 0 0);
+  --success: oklch(76% 0.14 165);
+  --success-foreground: oklch(18% 0.03 255);
+  --warning: oklch(83% 0.14 88);
+  --warning-foreground: oklch(18% 0.03 255);
+  --destructive: oklch(68% 0.21 25);
+  --destructive-foreground: oklch(18% 0.03 255);
+  --info: oklch(72% 0.13 245);
+  --info-foreground: oklch(18% 0.03 255);
+  --info-ink: oklch(80% 0.10 245);
+  --neutral: oklch(62% 0.02 255);
+  --neutral-foreground: oklch(18% 0.03 255);
 
-  --sidebar: oklch(0.185 0 0);
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.965 0 0);
-  --sidebar-primary-foreground: oklch(0.165 0 0);
-  --sidebar-accent: color-mix(in oklch, var(--primary) 12%, var(--background));
-  --sidebar-accent-foreground: oklch(0.965 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --risk-critical: oklch(68% 0.21 25);
+  --risk-critical-ink: oklch(78% 0.16 25);
+  --risk-high: oklch(75% 0.16 55);
+  --risk-high-ink: oklch(82% 0.13 55);
+  --risk-watch: oklch(83% 0.14 88);
+  --risk-watch-ink: oklch(87% 0.12 88);
+  --risk-low: oklch(76% 0.14 165);
+  --risk-low-ink: oklch(82% 0.11 165);
 
-  --rainflow-surface: oklch(0.245 0 0);
-  --rainflow-surface-strong: oklch(0.29 0 0);
-  --rainflow-surface-inset: oklch(0.185 0 0);
+  --chart-1: oklch(78% 0.12 210);
+  --chart-2: oklch(75% 0.16 55);
+  --chart-3: oklch(76% 0.14 165);
+  --chart-4: oklch(83% 0.14 88);
+  --chart-5: oklch(62% 0.03 255);
+
+  --sidebar: oklch(15% 0.02 255);
+  --sidebar-foreground: oklch(90% 0.01 255);
+  --sidebar-primary: oklch(78% 0.12 210);
+  --sidebar-primary-foreground: oklch(18% 0.03 255);
+  --sidebar-accent: oklch(25% 0.035 240);
+  --sidebar-accent-foreground: oklch(86% 0.09 210);
+  --sidebar-border: oklch(26% 0.028 255);
+  --sidebar-ring: oklch(78% 0.12 210);
+
+  --rainflow-surface: oklch(20.5% 0.024 255);
+  --rainflow-surface-strong: oklch(24% 0.028 255);
+  --rainflow-surface-inset: oklch(18.5% 0.022 255);
   --rainflow-divider: color-mix(in oklab, var(--foreground) 10%, transparent);
 
-  --floating-surface: oklch(0.245 0 0);
-  --floating-ink: oklch(0.96 0 0);
-  --floating-muted: oklch(0.74 0 0);
-  --floating-hover: oklch(0.3 0 0);
-  --floating-border: oklch(1 0 0 / 14%);
-  --floating-shadow: 0 18px 52px oklch(0 0 0 / 0.45);
-  --notice-surface: oklch(0.245 0 0);
-  --notice-ink: oklch(0.96 0 0);
-  --notice-error: oklch(0.86 0 0);
-  --notice-border: oklch(1 0 0 / 14%);
-  --notice-shadow: 0 12px 36px oklch(0 0 0 / 0.42);
+  --floating-surface: oklch(22.5% 0.026 255);
+  --floating-ink: oklch(96% 0.005 255);
+  --floating-muted: oklch(72% 0.02 255);
+  --floating-hover: oklch(27% 0.03 255);
+  --floating-border: oklch(32% 0.03 255);
+  --floating-shadow: 0 12px 36px oklch(0% 0 0 / 0.45);
+  --notice-surface: oklch(22.5% 0.026 255);
+  --notice-ink: oklch(96% 0.005 255);
+  --notice-error: oklch(78% 0.16 25);
+  --notice-border: oklch(32% 0.03 255);
+  --notice-shadow: 0 8px 28px oklch(0% 0 0 / 0.5);
+
+  --badge-tint: 16%;
+  --badge-line: 40%;
+  --host-tint: 9%;
+  --host-line: 55%;
+  --kpi-tint: 5%;
+  --chip-tint: 14%;
+  --chip-line: 25%;
+  --chip-ink: oklch(84% 0.10 210);
+  --area-opacity: 0.22;
+
+  --topology-node-fill: var(--rainflow-surface-inset);
+  --topology-node-ink: var(--foreground);
+  --topology-node-line: var(--muted-foreground);
+  --topology-primary-line: var(--foreground);
+  --topology-surface: var(--rainflow-surface-inset);
+  --topology-line: var(--muted-foreground);
+  --topology-secondary: var(--card);
+  --topology-tertiary: var(--secondary);
+  --selection-shadow: none;
+  --host-selection-shadow: none;
 }
 
 /* Rainflow Console Skin (Default active on <body data-snowapi-console="true">) */
-body[data-snowapi-console='true'] {
+html:not(.dark) body[data-snowapi-console='true'] {
   --background: oklch(0.994 0.001 95);
   --foreground: oklch(0.165 0 0);
   --card: oklch(0.968 0.002 95);
   --card-foreground: oklch(0.165 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.165 0 0);
-  --primary: oklch(0.165 0 0);
-  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.952 0.002 95);
   --secondary-foreground: oklch(0.165 0 0);
   --muted: oklch(0.948 0.002 95);
   --muted-foreground: oklch(0.445 0 0);
-  --accent: oklch(0.932 0.002 95);
+  --accent: color-mix(in oklab, var(--primary) 8%, var(--background));
   --accent-foreground: oklch(0.165 0 0);
   --border: oklch(0.905 0.002 95);
   --input: oklch(0.855 0.002 95);
-  --ring: oklch(0.165 0 0);
 
   --sidebar: oklch(0.982 0.002 95);
   --sidebar-foreground: oklch(0.165 0 0);
-  --sidebar-primary: oklch(0.165 0 0);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.938 0.002 95);
-  --sidebar-accent-foreground: oklch(0.165 0 0);
   --sidebar-border: oklch(0.918 0.002 95);
-  --sidebar-ring: oklch(0.165 0 0);
 
   --rainflow-surface: oklch(0.968 0.002 95);
   --rainflow-surface-strong: oklch(0.944 0.002 95);
   --rainflow-surface-inset: oklch(0.998 0.001 95);
   --rainflow-divider: color-mix(in oklab, var(--foreground) 7.5%, transparent);
 }
+
+[data-level='critical'] { --tone: var(--risk-critical); --ink: var(--risk-critical-ink); }
+[data-level='high'] { --tone: var(--risk-high); --ink: var(--risk-high-ink); }
+[data-level='watch'] { --tone: var(--risk-watch); --ink: var(--risk-watch-ink); }
+[data-level='low'] { --tone: var(--risk-low); --ink: var(--risk-low-ink); }
+[data-level='info'] { --tone: var(--info); --ink: var(--info-ink); }
 
 /* SnowAPI 4 Independent Tuning Axes */
 [data-theme-font='sans']  { --font-body: var(--font-sans); }

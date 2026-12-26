@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
 import { buildTopologyMermaid, getTopologyAnnotations, getRequestError, type DiagnosticTopology, type DiagnosticFinding } from '../../api/diagnosis'
+import { isDark } from '../../composables/useTheme'
+import { cssColor } from '../../composables/cssColor'
 
 const props = defineProps<{ topology: DiagnosticTopology; primaryHost: string; causes: DiagnosticFinding[] }>()
 const diagram = ref('')
@@ -13,7 +15,7 @@ const annotations = computed(() => getTopologyAnnotations(props.topology, props.
 const graphSource = computed(() => buildTopologyMermaid(props.topology, props.primaryHost, props.causes))
 let renderVersion = 0
 
-watch([graphSource, retryCount], async (_value, _previous, onCleanup) => {
+watch([graphSource, retryCount, isDark], async (_value, _previous, onCleanup) => {
   const currentVersion = ++renderVersion
   let active = true
   onCleanup(() => { active = false })
@@ -32,14 +34,16 @@ watch([graphSource, retryCount], async (_value, _previous, onCleanup) => {
       suppressErrorRendering: true,
       flowchart: { htmlLabels: false, useMaxWidth: true },
       themeVariables: {
+        darkMode: isDark.value,
+        background: cssColor('--rainflow-surface-inset'),
         fontFamily: 'system-ui, sans-serif',
-        primaryColor: '#fdfdfc',
-        primaryTextColor: '#171717',
-        primaryBorderColor: '#696969',
-        lineColor: '#696969',
-        secondaryColor: '#f5f5f3',
-        tertiaryColor: '#f0f0ee',
-        edgeLabelBackground: '#fdfdfc',
+        primaryColor: cssColor('--topology-surface'),
+        primaryTextColor: cssColor('--topology-node-ink'),
+        primaryBorderColor: cssColor('--topology-line'),
+        lineColor: cssColor('--topology-line'),
+        secondaryColor: cssColor('--topology-secondary'),
+        tertiaryColor: cssColor('--topology-tertiary'),
+        edgeLabelBackground: cssColor('--topology-surface'),
       },
     })
     const result = await mermaid.render(`${diagramId}-${currentVersion}`, graphSource.value)
@@ -211,6 +215,21 @@ h3 {
   min-width: 280px;
   max-width: 100%;
   height: auto;
+}
+
+/* Mermaid rejects CSS variables in classDef and emits ID-specific SVG rules. */
+.diagram :deep(svg .node rect) {
+  fill: var(--topology-node-fill) !important;
+  stroke: var(--topology-node-line) !important;
+}
+
+.diagram :deep(svg .node.primary rect) {
+  stroke: var(--topology-primary-line) !important;
+}
+
+.diagram :deep(svg .node text),
+.diagram :deep(svg .node tspan) {
+  fill: var(--topology-node-ink) !important;
 }
 
 .render-error {

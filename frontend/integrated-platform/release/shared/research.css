@@ -1,0 +1,334 @@
+/* Research chrome follows the accepted design; OMS semantic card colors remain native. */
+:root {
+  --research-font:'Microsoft YaHei','微软雅黑','PingFang SC',sans-serif;
+  --research-canvas:#f7f8f6; --research-grid:rgba(20,63,122,.06);
+  --research-side:#f7fafc; --research-ink:#183b61; --research-muted:#647d92;
+  --research-line:#cbdbe7; --research-blue:#214f80;
+  --research-surface:#fff; --research-inset:#f1f4f5;
+  --data-info:oklch(58% .15 255); --data-good:oklch(62% .13 160);
+  --data-watch:oklch(76% .15 80); --data-high:oklch(66% .18 47);
+  --data-danger:oklch(58% .21 27); --data-purple:oklch(60% .16 300);
+}
+html.dark {
+  --research-canvas:#081521; --research-grid:rgba(134,180,223,.065);
+  --research-side:#0c2336; --research-ink:#e5edf3; --research-muted:#a6b5c3;
+  --research-line:#3b4047; --research-blue:#98c4e9;
+  --research-surface:#24272b; --research-inset:#1c1f23;
+  --data-info:oklch(72% .13 245); --data-good:oklch(76% .14 165);
+  --data-watch:oklch(83% .14 88); --data-high:oklch(75% .16 55);
+  --data-danger:oklch(68% .21 25); --data-purple:oklch(76% .14 300);
+}
+body.research-unified {margin:0;background:var(--research-canvas);color:var(--research-ink);font-family:var(--research-font)}
+.research-unified :where(button,input,select,textarea,h1,h2,h3,h4,p,a,span,div,table,svg text){font-family:var(--research-font)}
+.research-unified :is(.application-shell,.scheduler-shell,.snow-shell){background:linear-gradient(90deg,var(--research-grid) 1px,transparent 1px),linear-gradient(var(--research-grid) 1px,transparent 1px),var(--research-canvas);background-size:36px 36px}
+.research-unified :is(.sidebar,.scheduler-sidebar,.snow-sidebar){background:var(--research-side)!important;border-right:1px solid var(--research-line);color:var(--research-ink)}
+.research-unified :is(.page-header,.scheduler-header,.snow-topbar){background:var(--research-side)!important;border-bottom:1px solid var(--research-line);color:var(--research-ink);height:56px;box-sizing:border-box}
+.research-unified :is(.workspace,.scheduler-workspace,.snow-workspace,#main-content,.sd-root){background:transparent}
+.research-unified :is(.sidebar-brand-row,.scheduler-brand,.snow-sidebar .brand){color:var(--research-ink);font-family:var(--research-font);font-weight:600}
+.research-unified :is(.page-header h1,.scheduler-header-title,.snow-topbar .topbar-current){color:var(--research-ink);font-family:var(--research-font)}
+.research-unified :is(.navigation-item,.snow-nav a){border-radius:8px}
+.research-unified :is(.navigation-item.is-selected,.snow-nav .router-link-active){background:color-mix(in oklab,var(--research-blue) 12%,transparent);color:var(--research-blue)}
+.research-unified :is(.sidebar-footer,.scheduler-sidebar-footer){border-top:1px solid var(--research-line)}
+.research-home-link,.research-unified :is(.sidebar-footer,.scheduler-sidebar-footer) a[href*='5190'] {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-height:36px;padding:0 18px;border:1px solid #214d80;border-radius:999px;
+  background:linear-gradient(180deg,#2b6198,#184475);color:#fff!important;
+  font:500 13px/1 var(--research-font);text-decoration:none;
+  box-shadow:0 3px 0 #0d2f55,0 6px 14px #123e6922;
+}
+.research-home-link:focus-visible {outline:3px solid #83b4dd;outline-offset:3px}
+.research-home-link{position:fixed;bottom:18px;right:20px;z-index:100}
+.research-legacy-home{display:none!important}
+body.research-unified #research-floating-home {
+  position:fixed!important;inset:auto 24px 24px auto!important;
+  width:132px!important;min-width:132px!important;max-width:132px!important;
+  height:32px!important;min-height:32px!important;max-height:32px!important;
+  margin:0!important;padding:0 12px!important;gap:7px;
+  box-sizing:border-box!important;z-index:10000!important;pointer-events:auto!important;
+  font:500 11px/1 var(--research-font)!important;
+  transition:transform .18s ease,box-shadow .18s ease;
+  box-shadow:0 4px 0 #0d2f55,0 10px 24px #123e693d,inset 0 1px 0 #ffffff30;
+}
+body.research-unified #research-floating-home svg{width:14px;height:14px;flex-shrink:0}
+body.research-unified #research-floating-home:hover{transform:translateY(-3px);box-shadow:0 7px 0 #0d2f55,0 14px 28px #123e694d}
+body.research-unified #research-floating-home:active{transform:translateY(2px);box-shadow:0 2px 0 #0d2f55,0 5px 12px #123e6930}
+body.research-unified #research-floating-home:focus-visible{outline:3px solid #83b4dd;outline-offset:4px}
+body.research-unified[data-system='oms'] #research-floating-home,
+body.research-unified[data-system='scheduler'] #research-floating-home,
+body.research-unified[data-system='storage'] #research-floating-home {
+  position:relative!important;inset:auto!important;
+  margin:0 0 10px!important;z-index:auto!important;
+}
+body.research-unified :is(.sidebar .brand-mark,.scheduler-brand-mark,.snow-sidebar .brand-mark){background:#143f7a!important;color:#f7f8f6!important}
+body.research-unified .sidebar .brand-mark svg{background:transparent!important;color:#f7f8f6!important}
+@media(max-width:760px){body.research-unified #research-floating-home{right:16px!important;bottom:16px!important}}
+.research-unified :is([data-slot='card'],.sd-panel,.sd-node-card){border-radius:16px;border-width:1px;border-style:solid;border-color:var(--research-line)}
+/* Do not reset OMS card surfaces, gradients, --tone, risk chips or severity badges. */
+body.research-unified .sd-root {
+  --sd-font-body:var(--research-font);--sd-panel:var(--research-surface);--sd-inset:var(--research-inset);
+  --sd-foreground:var(--research-ink);--sd-secondary:var(--research-muted);--sd-border:var(--research-line);
+  --sd-primary:var(--research-blue);--sd-on-primary:#fff;--sd-muted:var(--research-inset);
+  --sd-success:var(--data-good);--sd-warning:var(--data-watch);--sd-danger:var(--data-danger);
+  --sd-info:var(--data-info);--sd-cpu:var(--data-info);--sd-memory:var(--data-high);
+  --sd-success-soft:color-mix(in oklab,var(--data-good) 12%,var(--research-surface));
+  --sd-warning-soft:color-mix(in oklab,var(--data-watch) 12%,var(--research-surface));
+  --sd-danger-soft:color-mix(in oklab,var(--data-danger) 12%,var(--research-surface));
+}
+.research-unified .sd-queue-panel {--panel-tone:var(--data-watch)}
+.research-unified .sd-score-panel {--panel-tone:var(--data-info)}
+.research-unified .sd-failed-panel {--panel-tone:var(--data-danger)}
+.research-unified .sd-node-panel {--panel-tone:var(--data-info)}
+body.research-unified .sd-root .sd-panel {background:linear-gradient(135deg,color-mix(in oklab,var(--panel-tone,var(--data-info)) 6%,var(--research-surface)),var(--research-surface));border-top-color:color-mix(in oklab,var(--panel-tone,var(--data-info)) 40%,var(--research-line));border-radius:16px}
+.research-unified .sd-panel-title {color:var(--panel-tone,var(--research-ink))}
+.research-unified .sd-resource-bar:has([data-metric='cpu']),.research-unified .sd-resource:has([data-metric='cpu']){color:var(--data-info)}
+.research-unified .sd-root .sd-node-card{border-color:var(--research-line);background:var(--research-surface)}
+html body.research-unified[data-system='storage'] {
+  --font-body:var(--research-font);--font-sans:var(--research-font);--background:var(--research-canvas);
+  --foreground:var(--research-ink);--muted-foreground:var(--research-muted);
+  --card:var(--research-surface);--card-foreground:var(--research-ink);
+  --rainflow-surface:var(--research-surface);--rainflow-surface-inset:var(--research-inset);
+  --rainflow-surface-strong:var(--research-inset);--rainflow-divider:var(--research-line);
+  --border:var(--research-line);--sidebar:var(--research-side);
+  --primary:var(--research-blue);--primary-foreground:#fff;
+  --success:var(--data-good);--warning:var(--data-watch);--destructive:var(--data-danger);
+  --chart-1:var(--data-info);--chart-2:var(--data-good);--chart-3:var(--data-high);
+  --chart-4:var(--data-purple);--chart-5:var(--data-watch);
+}
+.research-unified .system-card.baseline{--panel-tone:var(--data-info)}
+.research-unified .system-card.optimized{--panel-tone:var(--data-good)}
+body.research-unified[data-system='storage'] .system-card {background:linear-gradient(135deg,color-mix(in oklab,var(--panel-tone) 7%,var(--research-surface)),var(--research-surface));border-color:color-mix(in oklab,var(--panel-tone) 35%,var(--research-line));border-radius:16px}
+.research-unified .system-card :is(.system-number,.system-label,.system-score){color:var(--panel-tone)}
+.research-unified .metric-better {color:var(--data-good)!important}
+.research-unified .metric-worse {color:var(--data-danger)!important}
+.research-unified .measure-panel:has([class*='metric-better']){border-color:color-mix(in oklab,var(--data-good) 30%,var(--research-line))}
+body.research-unified .checks-grid>[data-slot='card']:has(.check-ok) {border-color:color-mix(in oklab,var(--data-good) 30%,var(--research-line));background:color-mix(in oklab,var(--data-good) 5%,var(--research-surface))}
+body.research-unified .checks-grid>[data-slot='card']:has(.check-pending) {border-color:color-mix(in oklab,var(--data-watch) 30%,var(--research-line));background:color-mix(in oklab,var(--data-watch) 5%,var(--research-surface))}
+.research-unified .checks-grid .check-ok {color:var(--data-good);background:color-mix(in oklab,var(--data-good) 12%,var(--research-surface))}
+.research-unified .checks-grid .check-pending {color:var(--data-watch)}
+body.research-unified .conclusion.gain {background:color-mix(in oklab,var(--data-good) 8%,var(--research-surface));border:1px solid color-mix(in oklab,var(--data-good) 30%,var(--research-line))}
+body.research-unified .conclusion.regression {background:color-mix(in oklab,var(--data-danger) 8%,var(--research-surface));border:1px solid color-mix(in oklab,var(--data-danger) 30%,var(--research-line))}
+body.research-unified .conclusion.gain .conclusion-icon{color:var(--data-good)}
+body.research-unified .conclusion.regression .conclusion-icon{color:var(--data-danger)}
+.research-unified .measure-panel :is(.fusion-eyebrow,.panel-heading h3){color:var(--research-ink)}
+body.research-unified .score-rule{--rule-tone:var(--data-info)}
+body.research-unified .score-rule:nth-of-type(2){--rule-tone:var(--data-good)}
+body.research-unified .score-rule:nth-of-type(3){--rule-tone:var(--data-high)}
+body.research-unified .score-rule .score-track span{background:var(--rule-tone)}
+body.research-unified .score-rule .score-points{color:var(--rule-tone)}
+body.research-unified .score-summary{background:color-mix(in oklab,var(--data-info) 5%,var(--research-surface))}
+body.research-unified[data-system='storage'] .system-card.baseline{background:linear-gradient(135deg,color-mix(in oklab,var(--data-info) 7%,var(--research-surface)),var(--research-surface))!important;border:1px solid color-mix(in oklab,var(--data-info) 30%,var(--research-line))}
+body.research-unified[data-system='storage'] .system-card.optimized{background:linear-gradient(135deg,color-mix(in oklab,var(--data-good) 7%,var(--research-surface)),var(--research-surface))!important;border:1px solid color-mix(in oklab,var(--data-good) 30%,var(--research-line))}
+body.research-unified .live-run-panel{background:var(--research-surface);color:var(--research-ink);border-color:var(--research-line);border-radius:16px}
+@media(min-width:901px){
+  body.research-unified{--app-sidebar-width:236px}
+  body.research-unified :is(.scheduler-shell,.snow-shell){grid-template-columns:236px minmax(0,1fr)}
+  body.research-unified .sidebar{width:236px;flex-basis:236px;box-sizing:border-box}
+}
+
+/* Extend the overview's tinted surfaces and semantic accents to detail pages. */
+body.research-unified :is(.diagnosis-page,.events-page,.settings-page) {
+  --detail-surface:var(--card,var(--research-surface));
+  --detail-line:color-mix(in oklab,var(--data-info) 16%,var(--research-line));
+}
+body.research-unified :is(.event-sidebar,.detail-area,.events-table-card,.settings-section,.settings-footer) {
+  background:linear-gradient(180deg,color-mix(in oklab,var(--data-info) 6%,var(--detail-surface)),var(--detail-surface) 180px);
+  border:1px solid var(--detail-line);border-radius:16px;
+}
+body.research-unified :is(.list-heading,.detail-heading,.table-caption-bar,.settings-section-heading){
+  border-bottom:1px solid var(--detail-line);
+  background:color-mix(in oklab,var(--data-info) 4%,var(--detail-surface));
+}
+body.research-unified :is(.list-heading,.settings-section-heading) h2{color:var(--data-info)}
+body.research-unified .event-row.selected{
+  background:color-mix(in oklab,var(--data-info) 9%,var(--detail-surface));
+  border-color:color-mix(in oklab,var(--data-info) 38%,var(--research-line));
+  box-shadow:inset 3px 0 var(--data-info);
+}
+body.research-unified :is(.tab-bar [aria-selected='true'],.settings-model-table tr.is-selected){
+  background:color-mix(in oklab,var(--data-info) 9%,var(--detail-surface));color:var(--data-info);
+}
+body.research-unified .settings-credential-pill.is-ready{
+  color:var(--data-good);background:color-mix(in oklab,var(--data-good) 10%,var(--detail-surface));
+  border-color:color-mix(in oklab,var(--data-good) 30%,var(--research-line));
+}
+body.research-unified .settings-notice:not([role='alert']){
+  background:color-mix(in oklab,var(--data-info) 6%,var(--detail-surface));
+  border:1px solid var(--detail-line);border-radius:12px;
+}
+body.research-unified .diagnosis-page [data-slot='icon-badge']{
+  color:var(--data-info);background:color-mix(in oklab,var(--data-info) 11%,var(--detail-surface));
+  border:1px solid var(--detail-line);border-radius:7px;
+}
+body.research-unified .events-table-card thead{background:color-mix(in oklab,var(--data-info) 5%,var(--detail-surface))}
+body.research-unified .sd-root .sd-panel-header{
+  background:color-mix(in oklab,var(--panel-tone,var(--data-info)) 5%,var(--research-surface));
+  border-bottom:1px solid color-mix(in oklab,var(--panel-tone,var(--data-info)) 20%,var(--research-line));
+  border-radius:15px 15px 0 0;margin-bottom:12px;
+}
+body.research-unified .sd-root .sd-icon-box{
+  background:color-mix(in oklab,var(--data-info) 10%,var(--research-surface));color:var(--data-info);
+  border:1px solid color-mix(in oklab,var(--data-info) 22%,var(--research-line));
+}
+body.research-unified .sd-root .sd-node-card{
+  background:linear-gradient(155deg,color-mix(in oklab,var(--data-info) 5%,var(--research-surface)),var(--research-surface));
+}
+body.research-unified[data-system='storage'] :is(.measure-panel,.optimization-score,.glass,.metric-card){
+  background:linear-gradient(180deg,color-mix(in oklab,var(--data-info) 5%,var(--research-surface)),var(--research-surface) 160px);
+  border:1px solid color-mix(in oklab,var(--data-info) 18%,var(--research-line));border-radius:16px;
+}
+body.research-unified[data-system='storage'] .score-summary{
+  background:linear-gradient(135deg,color-mix(in oklab,var(--data-info) 10%,var(--research-surface)),color-mix(in oklab,var(--data-info) 3%,var(--research-surface)));
+  border:1px solid color-mix(in oklab,var(--data-info) 22%,var(--research-line));
+}
+body.research-unified[data-system='storage'] .panel-heading{
+  padding-bottom:14px;border-bottom:1px solid color-mix(in oklab,var(--data-info) 16%,var(--research-line));margin-bottom:16px;
+}
+body.research-unified[data-system='storage'] .metric-card .metric-value{color:var(--data-info)}
+body.research-unified[data-system='storage'] .metric-card .metric-label{color:var(--research-muted)}
+body.research-unified[data-system='storage'] .section-title{
+  color:var(--data-info);border-bottom:1px solid color-mix(in oklab,var(--data-info) 18%,var(--research-line));padding-bottom:10px;
+}
+body.research-unified[data-system='storage'] .engine-badge{
+  color:var(--data-purple);background:color-mix(in oklab,var(--data-purple) 9%,var(--research-surface));
+}
+body.research-unified[data-system='storage'] .env-item{
+  border-color:color-mix(in oklab,var(--data-info) 20%,var(--research-line));
+  background:color-mix(in oklab,var(--data-info) 4%,var(--research-surface));
+}
+/* Detail metrics use the same restrained 6% tint as the overview KPI cards. */
+body.research-unified .diagnosis-page .metrics .metric-card{--metric-tone:var(--data-info);background:linear-gradient(155deg,color-mix(in oklab,var(--metric-tone) 8%,var(--detail-surface)),var(--detail-surface));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--metric-tone) 22%,var(--research-line))}
+body.research-unified .diagnosis-page .metrics .metric-card:nth-child(3){--metric-tone:var(--data-purple)}
+body.research-unified .diagnosis-page .metrics .metric-card:nth-child(4){--metric-tone:var(--data-watch)}
+body.research-unified .diagnosis-page .metrics .metric-card:has([data-level='critical']){--metric-tone:var(--data-danger)}
+body.research-unified .diagnosis-page .metrics .metric-card:has([data-level='high']){--metric-tone:var(--data-high)}
+body.research-unified .diagnosis-page .metrics .metric-card:has([data-level='watch']){--metric-tone:var(--data-watch)}
+body.research-unified .diagnosis-page .metrics .metric-card:has([data-level='low']){--metric-tone:var(--data-good)}
+body.research-unified .diagnosis-page .metrics .metric-card dt{color:var(--metric-tone)}
+body.research-unified .diagnosis-page .statement-card{border-left:3px solid var(--data-info);background:color-mix(in oklab,var(--data-info) 4%,var(--detail-surface));border-radius:0 10px 10px 0}
+body.research-unified .diagnosis-page .section-block>h3{display:flex;align-items:center;gap:8px}
+body.research-unified .diagnosis-page .section-block>h3::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--data-info);box-shadow:0 0 0 4px color-mix(in oklab,var(--data-info) 10%,transparent)}
+body.research-unified [data-visual-tone]{background:linear-gradient(155deg,color-mix(in oklab,var(--visual-tone) 8%,var(--research-surface)),var(--research-surface));border:1px solid color-mix(in oklab,var(--visual-tone) 25%,var(--research-line))}
+body.research-unified [data-visual-tone='info']{--visual-tone:var(--data-info)}
+body.research-unified [data-visual-tone='capacity']{--visual-tone:var(--data-purple)}
+body.research-unified [data-visual-tone='latency']{--visual-tone:var(--data-high)}
+body.research-unified [data-visual-tone='throughput']{--visual-tone:var(--data-good)}
+body.research-unified [data-visual-tone] .metric-value{color:var(--visual-tone)}
+/* Scheduling is dense: neutral surfaces, color only for resources and real status. */
+body.research-unified[data-system='scheduler'] .sd-root .sd-panel {
+  --panel-tone:var(--research-blue);
+  background:var(--research-surface);
+  border-color:var(--research-line);
+}
+body.research-unified[data-system='scheduler'] .sd-root .sd-panel-header {
+  background:transparent;border-bottom-color:var(--research-line);
+}
+body.research-unified[data-system='scheduler'] .sd-root .sd-panel-title {color:var(--research-ink)}
+body.research-unified[data-system='scheduler'] .sd-root .sd-node-card {
+  background:var(--research-surface);border-color:var(--research-line);
+}
+body.research-unified[data-system='scheduler'] .sd-root .sd-icon-box {
+  color:var(--research-muted);background:var(--research-inset);border-color:var(--research-line);
+}
+/* Only cards occupying the first grid row receive the overview blue tint. */
+body.research-unified[data-system='scheduler'] .sd-root .sd-queue-panel{
+  background:linear-gradient(180deg,color-mix(in oklab,var(--data-info) 7%,var(--research-surface)),var(--research-surface) 85%);
+}
+@media(min-width:1024px){body.research-unified[data-system='scheduler'] .sd-root .sd-score-panel{background:linear-gradient(180deg,color-mix(in oklab,var(--data-info) 7%,var(--research-surface)),var(--research-surface) 85%)}}
+@media(min-width:1440px){body.research-unified[data-system='scheduler'] .sd-root .sd-node-panel{background:linear-gradient(180deg,color-mix(in oklab,var(--data-info) 7%,var(--research-surface)),var(--research-surface) 85%)}}
+/* Numeric color follows the existing chart's baseline/optimized series identity. */
+body.research-unified[data-system='storage'] .score-value{color:var(--data-info)}
+body.research-unified[data-system='storage'] .system-card.baseline :is(.system-result strong,.path-number){color:var(--data-info)}
+body.research-unified[data-system='storage'] .system-card.optimized :is(.system-result strong,.path-number){color:var(--data-good)}
+body.research-unified[data-system='storage'] .system-ok{color:var(--data-good)}
+body.research-unified[data-system='storage'] .score-throughput dl>div:first-child dd{color:var(--data-info)}
+body.research-unified[data-system='storage'] .score-throughput dl>div:nth-child(2) dd{color:var(--data-good)}
+body.research-unified[data-system='storage'] [data-value-trend='better']{color:var(--data-good)}
+body.research-unified[data-system='storage'] [data-value-trend='worse']{color:var(--data-danger)}
+body.research-unified[data-system='storage'] .workload-strip strong{color:var(--data-info)}
+/* Storage detail: the same compact, tinted metric surfaces used in the overview. */
+body.research-unified[data-system='storage'] .resource-gains{border:0;gap:14px;padding:0}
+body.research-unified[data-system='storage'] .resource-gains>div{
+  padding:18px 20px;border-radius:14px;
+  background:linear-gradient(150deg,color-mix(in oklab,var(--data-good) 8%,var(--research-surface)),var(--research-surface));
+  border:1px solid color-mix(in oklab,var(--data-good) 23%,var(--research-line));
+}
+body.research-unified[data-system='storage'] .resource-gains small{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+body.research-unified[data-system='storage'] .resource-gains small::before{content:'';width:8px;height:8px;flex-shrink:0;border-radius:50%;background:var(--data-good);box-shadow:0 0 0 4px color-mix(in oklab,var(--data-good) 10%,transparent)}
+body.research-unified[data-system='storage'] .score-throughput dl{gap:14px}
+body.research-unified[data-system='storage'] .score-throughput dl>div{padding:14px 16px;border-radius:12px;border:1px solid var(--research-line);background:var(--research-inset)}
+body.research-unified[data-system='storage'] .system-top .path-number{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:color-mix(in oklab,var(--panel-tone) 12%,var(--research-surface));border:1px solid color-mix(in oklab,var(--panel-tone) 24%,var(--research-line))}
+body.research-unified[data-system='storage'] .system-card.baseline h2{color:var(--data-info)}
+body.research-unified[data-system='storage'] .system-card.optimized h2{color:var(--data-good)}
+body.research-unified[data-system='storage'] [data-chart-tone]{--chart-tone:var(--data-info)}
+body.research-unified[data-system='storage'] [data-chart-tone='latency']{--chart-tone:var(--data-high)}
+body.research-unified[data-system='storage'] [data-chart-tone='capacity']{--chart-tone:var(--data-purple)}
+body.research-unified[data-system='storage'] [data-chart-tone='throughput']{--chart-tone:var(--data-good)}
+body.research-unified[data-system='storage'] .measure-panel .panel-heading{padding:14px 16px;margin:-4px -4px 16px;border-radius:12px;background:color-mix(in oklab,var(--chart-tone) 6%,var(--research-surface));border-color:color-mix(in oklab,var(--chart-tone) 22%,var(--research-line))}
+body.research-unified[data-system='storage'] .measure-panel .panel-heading h3{color:var(--chart-tone)}
+body.research-unified[data-system='storage'] .measure-panel .fusion-eyebrow{color:var(--research-muted)}
+body.research-unified .snow-sidebar .brand-mark svg{display:block;width:21px;height:21px}
+@media(min-width:901px){
+  body.research-unified .snow-sidebar .snow-nav a{font-size:13px;line-height:19.5px;font-weight:400}
+  body.research-unified .snow-sidebar .snow-nav a.router-link-active{font-weight:600}
+}
+
+.research-footer-caption,.research-footer-description{display:none}
+/* Desktop consistency contract. Mobile layouts deliberately retain their rules. */
+@media(min-width:901px){
+  html:has(body.research-unified){font-size:16px}
+  body.research-unified :is(.application-shell,.scheduler-shell,.snow-shell){font-size:14px;line-height:1.5}
+  body.research-unified :is(.sidebar .brand-mark,.scheduler-brand-mark,.snow-sidebar .brand-mark,.d-mark){width:32px!important;height:32px!important;min-width:32px;flex:0 0 32px;border-radius:50%!important;box-sizing:border-box}
+  body.research-unified :is(.sidebar .brand-mark,.scheduler-brand-mark,.snow-sidebar .brand-mark,.d-mark) svg{width:21px!important;height:21px!important}
+  body.research-unified :is(.sidebar,.scheduler-sidebar,.snow-sidebar){padding:0 12px 16px!important;box-sizing:border-box}
+  body.research-unified :is(.sidebar-brand-row,.scheduler-brand,.snow-sidebar .brand){height:56px;min-height:56px;margin:0 0 12px;padding:0 10px;box-sizing:border-box}
+  body.research-unified :is(.sidebar .brand-text,.scheduler-brand strong,.snow-sidebar .brand strong){font-size:15px;font-weight:600}
+  body.research-unified .scheduler-brand strong>span{display:none}
+  body.research-unified :is(.page-header h1,.scheduler-header-title,.snow-topbar .topbar-current){font-size:16px;font-weight:500}
+  body.research-unified :is(.dashboard-main-title,.sd-title,.fusion-hero h1,.page-shell>.header h1,.ui-page-heading h1){font-size:20px;line-height:1.4;font-weight:600}
+  body.research-unified :is([data-slot='card-title'],.sd-panel-title,.panel-heading h3,.section-title,.settings-section-heading h2,.list-heading h2){font-size:14px;line-height:1.5;font-weight:500}
+  body.research-unified :is([data-slot='card'],.optimization-score,.glass,.events-table-card,.settings-section){border-radius:16px!important}
+  body.research-unified .research-footer{margin-top:auto;padding:12px 10px 4px!important;border-top:1px solid var(--research-line);font-size:12px;line-height:18px;box-sizing:border-box}
+  body.research-unified .research-footer>:not(#research-floating-home):not(.research-footer-caption):not(.research-footer-description){display:none!important}
+  body.research-unified .research-footer .research-footer-caption{display:block;margin:0 0 2px;font-size:12px;line-height:18px;color:var(--research-ink)}
+  body.research-unified .research-footer .research-footer-description{display:block;margin:0;font-size:11px;line-height:18px;color:var(--research-muted)}
+  body.research-unified .research-footer #research-floating-home{margin:0 0 10px!important}
+  body.research-unified .research-theme-button{
+    display:inline-flex!important;align-items:center;justify-content:center;gap:7px!important;
+    width:78px!important;min-width:78px!important;height:34px!important;padding:0 10px!important;
+    font:400 13px/1 var(--research-font)!important;border:1px solid var(--research-line)!important;
+    border-radius:999px!important;color:var(--research-ink)!important;background:transparent!important;
+    cursor:pointer;box-sizing:border-box;
+  }
+  body.research-unified .research-theme-button>svg,
+  body.research-unified .research-theme-button>span:not(.research-theme-label):not(.research-theme-icon){display:none!important}
+  body.research-unified .research-theme-icon{display:flex;align-items:center;justify-content:center;width:16px;height:16px}
+  body.research-unified .research-theme-label{display:inline!important}
+  body.research-unified[data-system='oms'] [data-confidence]{border:1px solid color-mix(in oklab,var(--confidence-tone,var(--research-muted)) 25%,var(--research-line));color:var(--confidence-tone,var(--research-muted));background:color-mix(in oklab,var(--confidence-tone,var(--research-muted)) 9%,var(--research-surface))}
+  body.research-unified[data-system='oms'] [data-confidence='high']{--confidence-tone:var(--data-info)}
+  body.research-unified[data-system='oms'] [data-confidence='medium']{--confidence-tone:var(--data-purple)}
+  body.research-unified[data-system='oms'] [data-origin='real']{background:color-mix(in oklab,var(--data-info) 7%,var(--research-surface));color:var(--data-info);border-color:color-mix(in oklab,var(--data-info) 25%,var(--research-line))}
+  body.research-unified[data-system='oms'] [data-origin='mock']{background:color-mix(in oklab,var(--data-purple) 7%,var(--research-surface));color:var(--data-purple);border-color:color-mix(in oklab,var(--data-purple) 25%,var(--research-line))}
+  /* Solid surfaces below the first data row; retain semantic numeric accents. */
+  body.research-unified[data-system='storage'] :is([data-slot='card'],.optimization-score,.glass,.experiment-config,.metric-card,.score-summary,.live-run-panel){background:var(--research-surface)!important}
+  body.research-unified[data-system='storage'] .system-card.baseline{background:color-mix(in oklab,var(--data-info) 3%,var(--research-surface))!important}
+  body.research-unified[data-system='storage'] .system-card.optimized{background:color-mix(in oklab,var(--data-good) 3%,var(--research-surface))!important}
+  body.research-unified[data-system='storage'] .resource-gains>div{background:color-mix(in oklab,var(--data-good) 4%,var(--research-surface))}
+  body.research-unified[data-system='storage'] .measure-panel .panel-heading{background:transparent}
+  body.research-unified[data-system='scheduler'] .sd-root .sd-panel{background:var(--research-surface)}
+  body.research-unified[data-system='storage'] [data-research-first-row],
+  body.research-unified[data-system='scheduler'] .sd-root [data-research-first-row]{background:linear-gradient(180deg,color-mix(in oklab,var(--data-info) 6%,var(--research-surface)),var(--research-surface) 85%)!important}
+  body.research-unified[data-system='storage'] .ui-card:has(>h3){border:1px solid var(--research-line);padding:20px}
+  body.research-unified[data-system='storage'] .ui-card:has(>h3)>h3{color:var(--data-info);padding-bottom:10px;border-bottom:1px solid var(--research-line);font-size:14px}
+}
+@media(min-width:901px){
+  html body.research-unified[data-system='storage'][data-snowapi-console] .snow-shell .ui-card,
+  html body.research-unified[data-system='storage'] .snow-shell [data-slot='card']{border-radius:16px!important}
+  body.research-unified .research-footer{display:flex;flex-direction:column;align-items:flex-start;height:100px;min-height:100px;flex:0 0 100px}
+  body.research-unified .research-footer #research-floating-home{flex:0 0 32px}
+  body.research-unified .research-theme-button{min-height:34px!important;max-height:34px!important}
+  body.research-unified :is(.page-header,.scheduler-header,.snow-topbar){padding:0 28px;gap:12px;min-height:56px;max-height:56px}
+}
+html.dark .research-unified .sd-root{--sd-on-primary:#081521}
+html.dark .research-unified[data-system='storage']{--primary-foreground:#081521}
+@media(max-width:760px){.research-home-link{bottom:12px;right:12px}.research-unified :is(.page-header,.scheduler-header,.snow-topbar){height:auto;min-height:56px}}
+@media(prefers-reduced-motion:reduce){.research-unified *{scroll-behavior:auto!important}.research-home-link{transition:none}}

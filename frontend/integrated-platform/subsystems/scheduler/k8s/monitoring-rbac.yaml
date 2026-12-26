@@ -1,0 +1,29 @@
+# Read-only access to the Prometheus HTTP API through the Kubernetes Service
+# Proxy. Prometheus itself remains ClusterIP-only and is not exposed publicly.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-scheduler-api-prometheus
+  namespace: monitoring
+rules:
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    # The Core API authorizes a named-port proxy as
+    # "http:prometheus-k8s:9090", while kubectl's plain service auth check uses
+    # "prometheus-k8s". Keep both aliases scoped to this single Service.
+    resourceNames: ["prometheus-k8s", "http:prometheus-k8s:9090"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-scheduler-api-prometheus
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-scheduler-api-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: k8s-scheduler-api
+    namespace: scheduler-demo

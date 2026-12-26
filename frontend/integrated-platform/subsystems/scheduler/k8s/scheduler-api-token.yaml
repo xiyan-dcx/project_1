@@ -1,0 +1,12 @@
+# Long-lived token for the scheduler display proxy. The proxy runs outside the
+# cluster (systemd on master) and must talk to the API server with exactly the
+# same restricted permissions as the in-cluster deployment, so it uses this
+# ServiceAccount instead of an admin kubeconfig.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: k8s-scheduler-api-token
+  namespace: scheduler-demo
+  annotations:
+    kubernetes.io/service-account.name: k8s-scheduler-api
+type: kubernetes.io/service-account-token

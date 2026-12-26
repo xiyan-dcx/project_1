@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HostRisk } from '../../api/risk'
+import { RISK_TONES } from '../statusTones'
 import RiskLevelBadge from './RiskLevelBadge.vue'
 
 const props = defineProps<{ hosts: HostRisk[]; focusedRecordId: string }>()
@@ -21,6 +22,7 @@ function roleText(host: HostRisk): string {
         <button
           type="button"
           class="host-card"
+          :data-level="RISK_TONES[host.level]"
           :class="[`is-${host.level}`, { 'is-focused': host.topEvent?.record_id === props.focusedRecordId && host.score > 0 }]"
           :disabled="!host.topEvent"
           :aria-label="`主机 ${host.hostIp}，${roleText(host)}，风险 ${host.score}`"
@@ -31,6 +33,9 @@ function roleText(host: HostRisk): string {
             <RiskLevelBadge :level="host.level" :score="host.score" />
           </span>
           <span class="host-role">{{ roleText(host) }}</span>
+          <span class="risk-progress-track host-score-track" aria-hidden="true">
+            <span class="risk-progress-fill" :style="{ width: `${host.score}%` }" />
+          </span>
           <span v-if="host.topEvent" class="host-summary" :title="host.topEvent.summary">{{ host.topEvent.summary }}</span>
         </button>
       </li>
@@ -67,8 +72,8 @@ function roleText(host: HostRisk): string {
   padding: 13px 14px;
   text-align: left;
   color: var(--foreground);
-  background: var(--rainflow-surface-inset);
-  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--tone) var(--host-tint), var(--card));
+  border: 1px solid color-mix(in oklab, var(--tone) var(--host-line), var(--border));
   border-radius: 10px;
   transition:
     background-color var(--duration-fast) var(--ease-out-cubic),
@@ -77,8 +82,7 @@ function roleText(host: HostRisk): string {
 }
 
 .host-card:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--foreground) 3%, var(--rainflow-surface-inset));
-  border-color: var(--oms-border-hover);
+  border-color: var(--tone);
 }
 
 .host-card:disabled {
@@ -87,21 +91,16 @@ function roleText(host: HostRisk): string {
 
 .host-card.is-attention {
   border-style: dashed;
-  border-color: var(--muted-foreground);
-}
-
-.host-card.is-high {
-  border-color: var(--foreground);
 }
 
 .host-card.is-critical {
-  border: 2px solid var(--foreground);
-  padding: 12px 13px;
+  border-width: 3px;
+  border-style: double;
+  padding: 11px 12px;
 }
 
 .host-card.is-focused {
-  background: var(--rainflow-surface-strong);
-  box-shadow: 0 0 0 1px var(--foreground);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--tone) var(--host-line), var(--border));
 }
 
 .host-card-top {
@@ -120,6 +119,11 @@ function roleText(host: HostRisk): string {
 .host-role {
   font-size: 0.75rem;
   color: var(--muted-foreground);
+}
+
+.host-score-track {
+  height: 3px;
+  flex-shrink: 0;
 }
 
 .host-summary {

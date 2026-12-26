@@ -7,7 +7,7 @@
 
 :root,
 body[data-snowapi-console='true'] {
-  color-scheme: light;
+  color-scheme: var(--theme-color-scheme);
   font-family: var(--font-body);
   font-size: 14px;
   line-height: 1.6;
@@ -16,11 +16,11 @@ body[data-snowapi-console='true'] {
 
   /* OMS semantic token bridge (single source of truth -> tokens.css) */
   --oms-text: var(--foreground);
-  --oms-text-regular: color-mix(in oklch, var(--foreground) 82%, var(--background));
+  --oms-text-regular: color-mix(in oklab, var(--foreground) 82%, var(--background));
   --oms-muted: var(--muted-foreground);
-  --oms-subtle: color-mix(in oklch, var(--muted-foreground) 88%, var(--background));
-  --oms-border-strong: color-mix(in oklch, var(--foreground) 34%, var(--background));
-  --oms-border-hover: color-mix(in oklch, var(--foreground) 22%, var(--background));
+  --oms-subtle: color-mix(in oklab, var(--muted-foreground) 88%, var(--background));
+  --oms-border-strong: color-mix(in oklab, var(--foreground) 34%, var(--background));
+  --oms-border-hover: color-mix(in oklab, var(--foreground) 22%, var(--background));
   --oms-border: var(--border);
   --oms-divider: var(--rainflow-divider);
   --oms-hover: var(--rainflow-surface-strong);
@@ -30,26 +30,19 @@ body[data-snowapi-console='true'] {
   --oms-background: var(--background);
   --oms-font-mono: var(--font-mono);
 
-  /* Element Plus monochrome bridge */
+  /* Element Plus bridge; the primary ramp lives in tokens.css. */
   --el-font-family: var(--font-body);
-  --el-color-primary: var(--primary);
-  --el-color-primary-light-3: color-mix(in oklch, var(--primary) 72%, var(--background));
-  --el-color-primary-light-5: color-mix(in oklch, var(--primary) 52%, var(--background));
-  --el-color-primary-light-7: color-mix(in oklch, var(--primary) 28%, var(--background));
-  --el-color-primary-light-8: color-mix(in oklch, var(--primary) 14%, var(--background));
-  --el-color-primary-light-9: color-mix(in oklch, var(--primary) 7%, var(--background));
-  --el-color-primary-dark-2: oklch(0.1 0 0);
 
   --el-color-success: var(--success);
   --el-color-warning: var(--warning);
   --el-color-danger: var(--destructive);
   --el-color-error: var(--destructive);
-  --el-color-info: var(--muted-foreground);
+  --el-color-info: var(--info);
 
   --el-text-color-primary: var(--foreground);
-  --el-text-color-regular: color-mix(in oklch, var(--foreground) 84%, var(--background));
+  --el-text-color-regular: color-mix(in oklab, var(--foreground) 84%, var(--background));
   --el-text-color-secondary: var(--muted-foreground);
-  --el-text-color-placeholder: color-mix(in oklch, var(--muted-foreground) 82%, var(--background));
+  --el-text-color-placeholder: color-mix(in oklab, var(--muted-foreground) 82%, var(--background));
 
   --el-border-color: var(--input);
   --el-border-color-light: var(--border);
@@ -74,13 +67,56 @@ body[data-snowapi-console='true'] {
   --el-transition-duration-fast: 120ms;
 }
 
+html.dark,
+html.dark body[data-snowapi-console='true'] {
+  --el-color-primary: #3ecce2;
+  --el-color-primary-light-3: #3096a8;
+  --el-color-primary-light-5: #277282;
+  --el-color-primary-light-7: #1e4e5c;
+  --el-color-primary-light-8: #193c48;
+  --el-color-primary-light-9: #152a35;
+  --el-color-primary-dark-2: #65d6e8;
+
+  --el-bg-color-page: #080f17;
+  --el-bg-color: #101822;
+  --el-bg-color-overlay: #131c28;
+  --el-text-color-primary: #eff2f5;
+  --el-text-color-regular: #c9ced6;
+  --el-text-color-secondary: #969fab;
+  --el-text-color-placeholder: #737b86;
+  --el-text-color-disabled: #565e69;
+  --el-border-color: #212c3a;
+  --el-border-color-light: #1c2633;
+  --el-border-color-lighter: #18212d;
+  --el-border-color-extra-light: #141c27;
+  --el-border-color-dark: #2b3645;
+  --el-border-color-darker: #354150;
+  --el-fill-color: #18222f;
+  --el-fill-color-light: #151e29;
+  --el-fill-color-lighter: #121a25;
+  --el-fill-color-extra-light: #111923;
+  --el-fill-color-dark: #1f2a38;
+  --el-fill-color-darker: #26313f;
+  --el-fill-color-blank: #101822;
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+html.dark pre {
+  color: var(--foreground);
+}
+
 /* ── Global Base & Typography (SnowAPI max weight 500) ──────────────────── */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
 }
 
 html {
@@ -125,7 +161,7 @@ a {
   outline: 2px solid transparent;
   box-shadow:
     0 0 0 1.5px var(--background),
-    0 0 0 3.5px color-mix(in oklch, var(--ring) 55%, transparent);
+    0 0 0 3.5px color-mix(in oklab, var(--ring) 55%, transparent);
 }
 
 h1,
@@ -335,12 +371,13 @@ pre {
 }
 
 [data-slot='button'][data-variant='destructive'] {
-  background: color-mix(in oklch, var(--destructive) 9%, transparent);
-  color: var(--destructive);
+  background: var(--rainflow-surface-inset);
+  border-color: var(--input);
+  color: var(--foreground);
 }
 
 [data-slot='button'][data-variant='destructive']:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--destructive) 15%, transparent);
+  background: var(--rainflow-surface-strong);
 }
 
 [data-slot='button'][data-size='xs'] {
@@ -385,14 +422,63 @@ pre {
 }
 
 [data-slot='badge'][data-variant='default'] {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--foreground);
+  color: var(--background);
 }
 
 [data-slot='badge'][data-variant='outline'] {
   background: var(--rainflow-surface-inset);
   border-color: var(--border);
   color: var(--foreground);
+}
+
+[data-slot='badge'].status-badge[data-level] {
+  background: color-mix(in oklab, var(--tone) var(--badge-tint), var(--card));
+  border: 1px solid color-mix(in oklab, var(--tone) var(--badge-line), transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+[data-slot='badge'].status-badge[data-level]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.metric-card-surface[data-slot='card'] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--primary) var(--kpi-tint), var(--card)), var(--card) 85%);
+}
+
+.metric-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.metric-icon[data-slot='icon-badge'] {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--primary) var(--chip-tint), var(--card));
+  border: 1px solid color-mix(in oklab, var(--primary) var(--chip-line), var(--border));
+  color: var(--chip-ink);
+}
+
+.risk-progress-track {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-4xl);
+  background: var(--rainflow-surface-strong);
+}
+
+.risk-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--tone);
 }
 
 [data-slot='icon-badge'] {
@@ -403,7 +489,7 @@ pre {
   width: 30px;
   height: 30px;
   border-radius: var(--radius-element);
-  background: color-mix(in oklch, var(--foreground) 6.5%, transparent);
+  background: color-mix(in oklab, var(--foreground) 6.5%, transparent);
   color: var(--foreground);
 }
 
@@ -447,7 +533,7 @@ pre {
 [data-slot='tabs-trigger'][data-active='true'] {
   background: var(--rainflow-surface-inset);
   color: var(--foreground);
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+  box-shadow: var(--selection-shadow);
 }
 
 /* Input Primitive */
@@ -521,12 +607,12 @@ pre {
 }
 
 [data-slot='table'] tbody tr:not([data-empty='true']):hover {
-  background: color-mix(in oklch, var(--foreground) 3%, transparent);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
 }
 
 [data-slot='table'] tbody tr.is-selected,
 [data-slot='table'] tbody tr.is-selected-row {
-  background: color-mix(in oklch, var(--foreground) 5.5%, transparent);
+  background: color-mix(in oklab, var(--foreground) 5.5%, transparent);
 }
 
 /* Empty State Primitive */
@@ -682,9 +768,9 @@ pre {
 }
 
 .navigation-item.is-selected {
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--foreground) 6.5%, transparent);
-  font-weight: 500;
+  color: var(--sidebar-accent-foreground);
+  background: var(--sidebar-accent);
+  font-weight: 600;
 }
 
 .sidebar-footer {
@@ -721,7 +807,7 @@ pre {
   gap: 12px;
   align-items: center;
   border-bottom: 1px solid var(--rainflow-divider);
-  background: color-mix(in oklch, var(--background) 92%, transparent);
+  background: color-mix(in oklab, var(--background) 92%, transparent);
 }
 
 .page-header h1 {
@@ -750,6 +836,20 @@ main {
 
 .task-entry {
   margin-left: auto;
+}
+
+.theme-toggle {
+  margin-left: auto;
+  flex: 0 0 32px;
+  border: 1px solid var(--input);
+}
+
+.task-entry + .theme-toggle {
+  margin-left: 0;
+}
+
+.theme-toggle:hover:not(:disabled) {
+  background: var(--accent);
 }
 
 .toolbar {
@@ -800,7 +900,7 @@ main {
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 4px;
-  color: var(--foreground);
+  color: var(--primary);
   transition: opacity var(--duration-fast) var(--ease-out-cubic);
 }
 
@@ -855,8 +955,8 @@ main {
   min-height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-element);
-  border-color: transparent;
-  background: var(--rainflow-surface-strong);
+  border-color: var(--input);
+  background: var(--rainflow-surface-inset);
   color: var(--foreground);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -875,6 +975,10 @@ main {
 }
 
 .el-button--primary:not(.is-link) {
+  --el-button-text-color: var(--primary-foreground);
+  --el-button-hover-text-color: var(--primary-foreground);
+  --el-button-active-text-color: var(--primary-foreground);
+  --el-button-disabled-text-color: var(--primary-foreground);
   border-radius: var(--radius-4xl);
   padding-inline: 15px;
   background: var(--primary);
@@ -912,14 +1016,14 @@ main {
   padding: 0 8px;
   border-radius: var(--radius-inner);
   background: transparent;
-  color: var(--foreground);
+  color: var(--primary);
   font-size: 0.78125rem;
   font-weight: 500;
 }
 
 .el-button.is-link:hover:not(.is-disabled) {
   background: var(--rainflow-surface-strong);
-  color: var(--foreground);
+  color: var(--primary);
 }
 
 .el-button.is-link.is-disabled {
@@ -958,7 +1062,7 @@ main {
 
 .el-input__wrapper.is-focus,
 .el-select__wrapper.is-focused {
-  box-shadow: 0 0 0 1.5px var(--foreground) inset;
+  box-shadow: 0 0 0 1.5px var(--ring) inset;
 }
 
 /* Element Plus Table -> Rainflow Data Table */
@@ -966,7 +1070,7 @@ main {
   --el-table-bg-color: transparent;
   --el-table-tr-bg-color: transparent;
   --el-table-header-bg-color: var(--rainflow-surface-strong);
-  --el-table-row-hover-bg-color: color-mix(in oklch, var(--foreground) 3.5%, transparent);
+  --el-table-row-hover-bg-color: color-mix(in oklab, var(--foreground) 3.5%, transparent);
   --el-table-header-text-color: var(--muted-foreground);
   --el-table-border-color: var(--rainflow-divider);
   border-radius: var(--radius-container);
@@ -1050,6 +1154,28 @@ main {
   box-shadow: var(--floating-shadow);
 }
 
+html.dark .el-popper.is-dark,
+html.dark .el-popper.is-dark > .el-popper__arrow::before {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-color: var(--floating-border);
+}
+
+html.dark .el-notification {
+  background: var(--notice-surface);
+  border-color: var(--notice-border);
+  box-shadow: var(--floating-shadow);
+}
+
+html.dark .el-notification__title,
+html.dark .el-notification__content {
+  color: var(--notice-ink);
+}
+
+html.dark .el-pagination.is-background .el-pager li.is-active {
+  color: var(--primary-foreground);
+}
+
 .el-select-dropdown__item {
   border-radius: var(--radius-inner);
   margin: 2px 6px;
@@ -1062,7 +1188,7 @@ main {
 }
 
 .el-select-dropdown__item.is-selected {
-  color: var(--floating-ink);
+  color: var(--primary);
   font-weight: 500;
 }
 
@@ -1173,11 +1299,11 @@ main {
 }
 
 .settings-model-table tbody tr:hover {
-  background: color-mix(in oklch, var(--foreground) 2.5%, transparent);
+  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
 }
 
 .settings-model-table tbody tr.is-selected {
-  background: color-mix(in oklch, var(--foreground) 5%, transparent);
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
 }
 
 .settings-model-table .monospace {
@@ -1247,7 +1373,7 @@ main {
 }
 
 .settings-credential-pill.is-ready {
-  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
   color: var(--foreground);
   font-weight: 500;
 }

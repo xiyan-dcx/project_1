@@ -2,17 +2,20 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Activity, ArrowRight, Clock, Copy, ExternalLink, Maximize2, Minimize2, RefreshCw, Server, ShieldCheck } from 'lucide-vue-next'
+import { Activity, ArrowRight, Clock, Copy, Cpu, ExternalLink, Maximize2, Minimize2, RefreshCw, Server, ShieldCheck, TriangleAlert } from 'lucide-vue-next'
 import { errorMessage } from '../api/client'
+import { accuracyPercent, evaluationBreakdown, fetchEvaluation } from '../api/evaluation'
 import { formatDate, formatLabel } from '../api/labels'
 import { rootCauseKnowledge, type RootCauseKnowledge } from '../api/knowledge'
 import { RISK_LEVELS, clusterRisk, hostRisks, isProductionRecord, riskLevel, riskTrend, type EventRisk } from '../api/risk'
-import type { EventRecord, EventStatus } from '../api/types'
+import type { EvaluationSummary, EventRecord, EventStatus } from '../api/types'
 import { useEventsStore } from '../stores/events'
 import { useTasksStore } from '../stores/tasks'
 import HostRiskMatrix from '../components/overview/HostRiskMatrix.vue'
 import RiskIndexCard from '../components/overview/RiskIndexCard.vue'
 import RiskLevelBadge from '../components/overview/RiskLevelBadge.vue'
+import StatusBadge from '../components/StatusBadge.vue'
+import { EVENT_STATUS_TONES, RISK_TONES } from '../components/statusTones'
 
 const REFRESH_SECONDS = 15
 
@@ -28,6 +31,7 @@ const refreshCountdownSeconds = ref(REFRESH_SECONDS)
 const isManualRefreshing = ref(false)
 const isFullscreenActive = ref(false)
 const updatingStatus = ref(false)
+const evaluation = ref<EvaluationSummary | null>(null)
 
 let countdownTickerTimer: ReturnType<typeof setInterval> | null = null
 
@@ -44,6 +48,11 @@ const risk = computed(() => clusterRisk(visibleEvents.value, now.value))
 const trend = computed(() => riskTrend(visibleEvents.value, now.value))
 const hosts = computed(() => hostRisks(visibleEvents.value, now.value))
 const riskByRecord = computed(() => new Map<string, EventRisk>(risk.value.events.map((item) => [item.record.record_id, item])))
+const staleRecordIds = computed(() => new Set(risk.value.stale.map((record) => record.record_id)))
+const duplicateRecordIds = computed(() => new Set(risk.value.duplicates.map((record) => record.record_id)))
+
+const rootCauseAccuracy = computed(() => evaluation.value ? accuracyPercent(evaluation.value.total.root_cause) : null)
+const hostAccuracy = computed(() => evaluation.value ? accuracyPercent(evaluation.value.total.primary_host) : null)
 
 const focusedEventRecord = computed<EventRecord | null>(() => {
   if (selectedRecordId.value) {
@@ -70,6 +79,21 @@ function rowScore(record: EventRecord): number | null {
   return item ? Math.round(item.score) : null
 }
 
+/** Why a record adds nothing to the risk index, or '' when it does. */
+function riskExclusion(record: EventRecord): string {
+  if (riskByRecord.value.has(record.record_id)) return ''
+  if (staleRecordIds.value.has(record.record_id)) return '超过 7 天未关闭，未计入风险指数，请确认是否已恢复'
+  if (duplicateRecordIds.value.has(record.record_id)) return '同一故障已有更新的诊断，按最新一次计入'
+  if (record.status === 'resolved') return '已恢复，不计入风险指数'
+  return ''
+}
+
+function riskExclusionShort(record: EventRecord): string {
+  if (staleRecordIds.value.has(record.record_id)) return '超期未关闭'
+  if (duplicateRecordIds.value.has(record.record_id)) return '重复诊断'
+  return '不计入'
+}
+
 function statusText(record: EventRecord): string {
   return record.status ? formatLabel(record.status) : '实验记录'
 }
@@ -78,12 +102,21 @@ function occurredText(record: EventRecord): string {
   return `${formatDate(record.occurred_at || record.generated_at)}${record.occurred_at_estimated ? '（日志无时间，按诊断时间估计）' : ''}`
 }
 
+async function loadEvaluation() {
+  try {
+    evaluation.value = await fetchEvaluation()
+  } catch {
+    // The card falls back to "暂无评测结果"; events are still shown.
+    evaluation.value = null
+  }
+}
+
 async function executeDataRefresh(showLoadingIndicator = false) {
   if (showLoadingIndicator) {
     isManualRefreshing.value = true
   }
   try {
-    await eventsStore.loadEvents()
+    await Promise.all([eventsStore.loadEvents(), loadEvaluation()])
     now.value = new Date()
     lastUpdatedTimeText.value = now.value.toLocaleTimeString('zh-CN', { hour12: false })
     refreshCountdownSeconds.value = REFRESH_SECONDS
@@ -293,9 +326,12 @@ onBeforeUnmount(() => {
           @select="selectFocusedIncident"
         />
 
-        <article data-slot="card" class="kpi-metric-card">
+        <article data-slot="card" class="kpi-metric-card metric-card-surface">
           <div class="kpi-card-header">
-            <span class="kpi-title">故障事件</span>
+            <span class="kpi-title metric-title">
+              <span data-slot="icon-badge" class="metric-icon" aria-hidden="true"><TriangleAlert :size="15" :stroke-width="1.75" /></span>
+              故障事件
+            </span>
             <span data-slot="badge" class="kpi-subtag">{{ includeExperiments ? '含实验记录' : '真实事件' }}</span>
           </div>
           <div class="kpi-score-display">
@@ -303,16 +339,19 @@ onBeforeUnmount(() => {
             <span class="score-unit">起</span>
           </div>
           <div class="kpi-breakdown-row tabular-nums">
-            <span class="kpi-mini-pill"><strong>{{ statusCounts.open }}</strong> 待处置</span>
-            <span class="kpi-mini-pill"><strong>{{ statusCounts.acknowledged }}</strong> 处置中</span>
-            <span class="kpi-mini-pill"><strong>{{ statusCounts.resolved }}</strong> 已恢复</span>
+            <StatusBadge :tone="EVENT_STATUS_TONES.open">{{ statusCounts.open }} 待处置</StatusBadge>
+            <StatusBadge :tone="EVENT_STATUS_TONES.acknowledged">{{ statusCounts.acknowledged }} 处置中</StatusBadge>
+            <StatusBadge :tone="EVENT_STATUS_TONES.resolved">{{ statusCounts.resolved }} 已恢复</StatusBadge>
           </div>
           <p v-if="statusCounts.experiment" class="kpi-card-footnote tabular-nums">另含 {{ statusCounts.experiment }} 条实验记录，无处置状态</p>
         </article>
 
-        <article data-slot="card" class="kpi-metric-card">
+        <article data-slot="card" class="kpi-metric-card metric-card-surface">
           <div class="kpi-card-header">
-            <span class="kpi-title">诊断涉及主机</span>
+            <span class="kpi-title metric-title">
+              <span data-slot="icon-badge" class="metric-icon" aria-hidden="true"><Server :size="15" :stroke-width="1.75" /></span>
+              诊断涉及主机
+            </span>
             <span data-slot="badge" class="kpi-subtag">来自诊断记录</span>
           </div>
           <div class="kpi-score-display">
@@ -320,17 +359,35 @@ onBeforeUnmount(() => {
             <span class="score-unit">台</span>
           </div>
           <p class="kpi-card-footnote tabular-nums">
-            <strong v-if="elevatedHostCount > 0">{{ elevatedHostCount }} 台主机风险为高或严重</strong>
+            <StatusBadge v-if="elevatedHostCount > 0" tone="high">{{ elevatedHostCount }} 台主机风险为高或严重</StatusBadge>
             <span v-else>没有高风险主机</span>
           </p>
         </article>
 
-        <article data-slot="card" class="kpi-metric-card">
+        <article data-slot="card" class="kpi-metric-card metric-card-surface">
           <div class="kpi-card-header">
-            <span class="kpi-title">AI 故障研判引擎</span>
-            <span data-slot="badge" :data-variant="tasksStore.running ? 'default' : 'outline'">
-              {{ tasksStore.running ? '分析计算中' : '在线就绪' }}
+            <span class="kpi-title metric-title">
+              <span data-slot="icon-badge" class="metric-icon" aria-hidden="true"><Cpu :size="15" :stroke-width="1.75" /></span>
+              AI 诊断准确率
             </span>
+            <StatusBadge :tone="tasksStore.running ? 'info' : 'low'">
+              {{ tasksStore.running ? '分析计算中' : '在线就绪' }}
+            </StatusBadge>
+          </div>
+          <template v-if="evaluation && rootCauseAccuracy !== null">
+            <div class="kpi-score-display">
+              <span class="score-number tabular-nums">{{ rootCauseAccuracy }}</span>
+              <span class="score-unit">% 根因判断</span>
+            </div>
+            <div class="kpi-breakdown-row tabular-nums">
+              <span class="kpi-mini-pill">根因 <strong>{{ evaluation.total.root_cause.correct }}/{{ evaluation.total.root_cause.total }}</strong></span>
+              <span v-if="hostAccuracy !== null" class="kpi-mini-pill">
+                首发主机 <strong>{{ hostAccuracy }}%</strong>（{{ evaluation.total.primary_host.correct }}/{{ evaluation.total.primary_host.total }}）
+              </span>
+            </div>
+          </template>
+          <div v-else class="kpi-score-display">
+            <span class="score-text-status">暂无评测结果</span>
           </div>
           <div v-if="tasksStore.running" class="kpi-task-running-content">
             <div class="running-meta tabular-nums">
@@ -341,12 +398,10 @@ onBeforeUnmount(() => {
               <div class="progress-fill" :style="{ width: `${tasksStore.task?.progress ?? 0}%` }" />
             </div>
           </div>
-          <div v-else class="kpi-score-display">
-            <span class="score-text-status">空闲待命</span>
-          </div>
-          <p class="kpi-card-footnote">
-            {{ tasksStore.running ? '后台独立线程正在执行 6 阶段流水线诊断' : '可在“事件管理”中扫描新日志并发起诊断' }}
+          <p v-else-if="evaluation && rootCauseAccuracy !== null" class="kpi-card-footnote tabular-nums">
+            离线评测（{{ evaluationBreakdown(evaluation) }}），非线上实时统计
           </p>
+          <p v-else class="kpi-card-footnote">完成带标注的实验评测后显示</p>
         </article>
       </section>
 
@@ -361,6 +416,11 @@ onBeforeUnmount(() => {
                 <h3 data-slot="card-title" class="panel-title">主机风险等级</h3>
                 <p data-slot="card-description">点击主机联动查看关联事件</p>
               </div>
+            </div>
+            <div class="risk-color-legend" aria-label="风险等级颜色图例">
+              <span v-for="level in ['critical', 'high', 'attention', 'low'] as const" :key="level" :data-level="RISK_TONES[level]">
+                <span class="risk-legend-swatch" aria-hidden="true" />{{ RISK_LEVELS[level].label }}
+              </span>
             </div>
           </div>
           <div class="panel-body">
@@ -415,10 +475,10 @@ onBeforeUnmount(() => {
                   <div class="status-info">
                     <h5 class="section-label">处置状态</h5>
                     <p class="status-line tabular-nums">
-                      <span data-slot="badge" data-variant="outline">{{ statusText(focusedEventRecord) }}</span>
+                      <StatusBadge :tone="focusedEventRecord.status ? EVENT_STATUS_TONES[focusedEventRecord.status] : undefined">{{ statusText(focusedEventRecord) }}</StatusBadge>
                       <span v-if="focusedEventRecord.resolved_at" class="status-time">恢复于 {{ formatDate(focusedEventRecord.resolved_at) }}</span>
                       <span v-else-if="focusedEventRecord.status_updated_at" class="status-time">更新于 {{ formatDate(focusedEventRecord.status_updated_at) }}</span>
-                      <span v-if="!focusedRisk && focusedEventRecord.status === 'resolved'" class="status-time">· 已不计入风险指数</span>
+                      <span v-if="riskExclusion(focusedEventRecord)" class="status-time">· {{ riskExclusion(focusedEventRecord) }}</span>
                     </p>
                   </div>
                   <div v-if="focusedEventRecord.capabilities.status" class="status-actions">
@@ -426,7 +486,7 @@ onBeforeUnmount(() => {
                       v-if="focusedEventRecord.status === 'open'"
                       type="button"
                       data-slot="button"
-                      data-variant="outline"
+                      data-variant="default"
                       data-size="sm"
                       :disabled="updatingStatus"
                       @click="updateFocusedStatus('acknowledged')"
@@ -437,7 +497,7 @@ onBeforeUnmount(() => {
                       v-if="focusedEventRecord.status !== 'resolved'"
                       type="button"
                       data-slot="button"
-                      data-variant="default"
+                      data-variant="outline"
                       data-size="sm"
                       :disabled="updatingStatus"
                       @click="updateFocusedStatus('resolved')"
@@ -546,11 +606,11 @@ onBeforeUnmount(() => {
                 </td>
                 <td data-slot="table-cell" class="column-host monospace tabular-nums">{{ event.primary_failed_host || '—' }}</td>
                 <td data-slot="table-cell" class="column-status">
-                  <span data-slot="badge" data-variant="outline">{{ statusText(event) }}</span>
+                  <StatusBadge :tone="event.status ? EVENT_STATUS_TONES[event.status] : undefined">{{ statusText(event) }}</StatusBadge>
                 </td>
                 <td data-slot="table-cell" class="column-risk">
                   <RiskLevelBadge v-if="rowScore(event) !== null" :level="riskLevel(rowScore(event) ?? 0)" :score="rowScore(event) ?? 0" />
-                  <span v-else class="muted">不计入</span>
+                  <span v-else class="muted" :title="riskExclusion(event)">{{ riskExclusionShort(event) }}</span>
                 </td>
                 <td data-slot="table-cell" class="column-summary" :title="event.summary">
                   {{ event.summary }}
@@ -561,6 +621,7 @@ onBeforeUnmount(() => {
                     data-slot="button"
                     data-variant="outline"
                     data-size="xs"
+                    class="diagnosis-details-link"
                     title="前往技术诊断详情"
                     @click="navigateToTechnicalDiagnosis(event.record_id)"
                   >
@@ -666,7 +727,7 @@ onBeforeUnmount(() => {
 .live-pulse-dot {
   width: 6px;
   height: 6px;
-  background-color: var(--foreground);
+  background-color: var(--success);
   border-radius: 50%;
 }
 
@@ -807,7 +868,7 @@ onBeforeUnmount(() => {
 
 .progress-fill {
   height: 100%;
-  background: var(--primary);
+  background: var(--foreground);
   transition: width var(--duration-fast) var(--ease-out-cubic);
 }
 
@@ -844,6 +905,30 @@ onBeforeUnmount(() => {
 
 .panel-title {
   margin: 0;
+}
+
+.risk-color-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.risk-color-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.risk-legend-swatch {
+  width: 7px;
+  height: 7px;
+  background: var(--tone);
+}
+
+.diagnosis-details-link[data-slot='button'] {
+  color: var(--primary);
 }
 
 .panel-body {

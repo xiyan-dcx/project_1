@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
+import { Gauge } from 'lucide-vue-next'
 import { formatLabel } from '../../api/labels'
 import { rootCauseKnowledge } from '../../api/knowledge'
 import { RISK_LEVELS, type ClusterRisk, type EventRisk, type RiskTrendPoint } from '../../api/risk'
 import RiskLevelBadge from './RiskLevelBadge.vue'
+import { RISK_TONES } from '../statusTones'
 
 const props = defineProps<{ risk: ClusterRisk; trend: RiskTrendPoint[]; scopeLabel: string }>()
 const emit = defineEmits<{ select: [recordId: string] }>()
@@ -11,6 +13,7 @@ const emit = defineEmits<{ select: [recordId: string] }>()
 const CHART_WIDTH = 280
 const CHART_HEIGHT = 56
 const CHART_PADDING = 5
+const trendGradientId = `risk-trend-${useId()}`
 
 const topEvent = computed<EventRisk | null>(() => props.risk.events[0] ?? null)
 
@@ -35,6 +38,14 @@ const chartPoints = computed(() => props.trend.map((point, index) => ({
   label: index === props.trend.length - 1 ? '今天' : `${point.at.getMonth() + 1}/${point.at.getDate()}`,
 })))
 
+const chartAreaPoints = computed(() => {
+  const firstPoint = chartPoints.value[0]
+  const lastPoint = chartPoints.value[chartPoints.value.length - 1]
+  if (!firstPoint || !lastPoint) return ''
+  const baseline = chartY(0)
+  return `${firstPoint.x},${baseline} ${chartPoints.value.map((point) => `${point.x},${point.y}`).join(' ')} ${lastPoint.x},${baseline}`
+})
+
 const chartDescription = computed(() =>
   `近 ${props.trend.length} 天风险指数：${chartPoints.value.map((point) => `${point.label} ${point.score}`).join('，')}`)
 
@@ -54,9 +65,12 @@ function formula(eventRisk: EventRisk): string {
 </script>
 
 <template>
-  <article data-slot="card" class="risk-index-card" aria-labelledby="risk-index-title">
+  <article data-slot="card" class="risk-index-card metric-card-surface" :data-level="RISK_TONES[props.risk.level]" aria-labelledby="risk-index-title">
     <div class="risk-card-header">
-      <h3 id="risk-index-title" data-slot="card-title" class="risk-card-title">集群风险指数</h3>
+      <h3 id="risk-index-title" data-slot="card-title" class="risk-card-title metric-title">
+        <span data-slot="icon-badge" class="metric-icon" aria-hidden="true"><Gauge :size="15" :stroke-width="1.75" /></span>
+        集群风险指数
+      </h3>
       <span data-slot="badge" class="risk-scope">{{ props.scopeLabel }}</span>
     </div>
 
@@ -67,19 +81,29 @@ function formula(eventRisk: EventRisk): string {
           <span class="risk-unit">/ 100</span>
         </div>
         <RiskLevelBadge :level="props.risk.level" />
+        <span class="risk-progress-track risk-score-track" aria-hidden="true">
+          <span class="risk-progress-fill" :style="{ width: `${props.risk.score}%` }" />
+        </span>
         <p class="risk-advice">{{ RISK_LEVELS[props.risk.level].advice }}</p>
       </div>
 
       <figure class="risk-trend">
         <svg :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`" role="img" :aria-label="chartDescription" preserveAspectRatio="none">
+          <defs>
+            <linearGradient :id="trendGradientId" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="trend-area-start" />
+              <stop offset="100%" class="trend-area-end" />
+            </linearGradient>
+          </defs>
           <line
             v-for="threshold in [20, 50, 80]" :key="threshold" class="trend-threshold"
             :x1="0" :x2="CHART_WIDTH" :y1="chartY(threshold)" :y2="chartY(threshold)"
           />
+          <polygon v-if="chartAreaPoints" :points="chartAreaPoints" :fill="`url(#${trendGradientId})`" />
           <polyline class="trend-line" :points="chartPoints.map((point) => `${point.x},${point.y}`).join(' ')" />
           <circle
             v-for="(point, index) in chartPoints" :key="index" class="trend-point"
-            :class="{ 'is-current': index === chartPoints.length - 1 }" :cx="point.x" :cy="point.y" r="2.75"
+            :class="{ 'is-current': index === chartPoints.length - 1 }" :cx="point.x" :cy="point.y" :r="index === chartPoints.length - 1 ? 4 : 2.75"
           />
         </svg>
         <div v-if="chartPoints.length" class="trend-labels tabular-nums" aria-hidden="true">
@@ -94,7 +118,11 @@ function formula(eventRisk: EventRisk): string {
       主要来源：{{ eventTitle(topEvent) }}（<span class="monospace">{{ topEvent.record.primary_failed_host || '主机未明确' }}</span>，{{ statusText(topEvent) }}），单项风险 <span class="tabular-nums">{{ Math.round(topEvent.score) }}</span>。
       <button type="button" class="text-button" @click="emit('select', topEvent.record.record_id)">查看事件</button>
     </p>
-    <p v-else class="risk-source">当前没有未恢复的故障事件。</p>
+    <p v-else class="risk-source">{{ props.risk.stale.length ? '近 7 天没有未恢复的故障事件。' : '当前没有未恢复的故障事件。' }}</p>
+    <p v-if="props.risk.stale.length" class="risk-stale tabular-nums">
+      另有 {{ props.risk.stale.length }} 起事件超过 7 天仍未关闭，不计入指数，请确认是否已恢复。
+      <button type="button" class="text-button" @click="emit('select', props.risk.stale[0].record_id)">查看事件</button>
+    </p>
 
     <details class="risk-breakdown">
       <summary>分数构成与计算规则</summary>
@@ -106,8 +134,9 @@ function formula(eventRisk: EventRisk): string {
       </ol>
       <p class="risk-method">
         每个未恢复事件的单项风险 = 100 × 故障性质 × 影响范围 × 置信度 × 时效；多个事件按
-        100 × (1 − ∏(1 − 单项 ÷ 100)) 叠加，不超过 100。时效在故障后 24 小时内为 1，之后每 3 天减半，最低 0.3。
-        标记为“已恢复”的事件不再计入。
+        100 × (1 − ∏(1 − 单项 ÷ 100)) 叠加，不超过 100。影响范围 = 0.5 + 0.5 × 受影响主机占全部监控主机的比例；
+        时效在故障后 24 小时内为 1，之后每 3 天减半。同一故障的多次诊断（根因与首发主机相同、发生时间相差 30 分钟内）
+        只按最新一次计入；超过 7 天仍未关闭的事件不计入指数，单独提示确认；标记为“已恢复”的事件不再计入。
       </p>
     </details>
   </article>
@@ -164,7 +193,11 @@ function formula(eventRisk: EventRisk): string {
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: var(--foreground);
+  color: var(--ink);
+}
+
+.risk-score-track {
+  height: 5px;
 }
 
 .risk-unit {
@@ -204,20 +237,30 @@ function formula(eventRisk: EventRisk): string {
 
 .trend-line {
   fill: none;
-  stroke: var(--foreground);
+  stroke: var(--tone);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
 
 .trend-point {
   fill: var(--rainflow-surface-inset);
-  stroke: var(--foreground);
+  stroke: var(--tone);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
 
 .trend-point.is-current {
-  fill: var(--foreground);
+  fill: var(--tone);
+}
+
+.trend-area-start {
+  stop-color: var(--tone);
+  stop-opacity: var(--area-opacity);
+}
+
+.trend-area-end {
+  stop-color: var(--tone);
+  stop-opacity: 0;
 }
 
 .trend-labels {
@@ -241,6 +284,18 @@ function formula(eventRisk: EventRisk): string {
   font-size: 0.8125rem;
   line-height: 1.6;
   color: var(--foreground);
+}
+
+.risk-stale {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.risk-stale .text-button {
+  font-size: 0.75rem;
+  margin-left: 6px;
 }
 
 .risk-source .text-button {

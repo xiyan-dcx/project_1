@@ -10,7 +10,10 @@ const emit = defineEmits<{
 }>()
 const selected = ref<string[]>([])
 const prompt = ref('')
-const monitorMode = ref<'demo' | 'live'>('live')
+const liveMonitorEnabled = import.meta.env.VITE_MONITOR_LIVE_ENABLED !== 'false'
+const monitorMode = ref<'demo' | 'live'>(
+  !liveMonitorEnabled || import.meta.env.VITE_MONITOR_DEFAULT_MODE === 'demo' ? 'demo' : 'live',
+)
 
 function submit() {
   const value = prompt.value.trim()
@@ -23,12 +26,12 @@ function submit() {
     <div class="card-body">
       <label class="field-label">视频</label>
       <VideoSelector v-model="selected" :options="videos" :loading="loadingVideos" />
-      <div class="monitor-switch" role="group" aria-label="视频预览模式">
+      <div v-if="liveMonitorEnabled" class="monitor-switch" role="group" aria-label="视频预览模式">
         <button type="button" :aria-pressed="monitorMode === 'demo'" @click="monitorMode = 'demo'">YOLO 测试视频</button>
         <button type="button" :aria-pressed="monitorMode === 'live'" @click="monitorMode = 'live'">实时监控</button>
       </div>
       <DetectionDemoPanel v-if="monitorMode === 'demo'" />
-      <MonitorPanel v-else :submitting="submitting" :prompt="prompt" />
+      <MonitorPanel v-else-if="liveMonitorEnabled" :submitting="submitting" :prompt="prompt" />
       <div class="divider"></div>
       <label class="field-label" for="prompt">问题</label>
       <textarea id="prompt" v-model="prompt" placeholder="请输入你想了解的内容…" @keydown.ctrl.enter.prevent="submit" @keydown.meta.enter.prevent="submit" />

@@ -5,6 +5,7 @@ const apiTarget = process.env.SYSTEM3_API_TARGET || 'http://127.0.0.1:8000'
 
 export default defineConfig({
   plugins: [vue()],
+  cacheDir: '/tmp/scalafusion-vite-cache',
   base: '/system-3/',
   build: {
     rollupOptions: {
@@ -20,6 +21,7 @@ export default defineConfig({
     alias: { '@': '/src' },
   },
   server: {
+    fs: { allow: ['/opt/scalafusion-ui', '/home/p3-02/Storage separation/scalaafa-frontend'] },
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,

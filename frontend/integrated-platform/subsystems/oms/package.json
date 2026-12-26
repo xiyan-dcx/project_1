@@ -2,23 +2,22 @@
   "name": "oms-vue",
   "version": "1.0.0",
   "scripts": {
-    "dev": "vite --port 5182",
+    "test": "vitest run src",
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
     "build": "vue-tsc --noEmit && vite build",
-    "test": "vitest run src"
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint src vite.config.ts system_config.ts",
+    "preview": "vite preview --host 0.0.0.0 --port 4173 --strictPort",
+    "test:browser": "playwright test"
   },
   "type": "module",
   "private": true,
   "dependencies": {
-    "@fontsource-variable/public-sans": "^5.2.0",
-    "@tabler/icons-vue": "^3.35.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
     "element-plus": "^2.14.5",
     "lucide-vue-next": "^1.0.0",
     "mermaid": "^12.0.0",
     "pinia": "^4.0.3",
     "vue": "^3.5.43",
-    "vue-i18n": "^11.1.12",
     "vue-router": "^5.3.1"
   },
   "devDependencies": {

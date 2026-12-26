@@ -1,0 +1,119 @@
+{
+  "source": "/home/gaoruiyang/OMS",
+  "target": "/home/gaoruiyang/OMS-vue",
+  "target_absent": true,
+  "source_is_real_directory": true,
+  "totals": {
+    "source_bytes": 2334398580,
+    "source_files": 4871,
+    "copy_bytes": 2283352556,
+    "copy_files": 1998,
+    "top:AGENTS.md": 1834,
+    "top:FRONTEND_HANDOFF_MANIFEST.txt": 217711,
+    "top:README.md": 14625,
+    "top:api_server.py": 22139,
+    "top:copy_\u526f\u672c.jpg": 82028,
+    "top:diagnosis_viewer.html": 82417,
+    "top:fronted_run.md": 870,
+    "top:main.py": 93,
+    "top:pyproject.toml": 206,
+    "top:requirements.txt": 0,
+    "top:run_full_pipeline.ps1": 2700,
+    "top:serve_all.py": 2310,
+    "top:uv.lock": 79146,
+    "top:\u5f00\u53d1\u89c4\u8303.md": 1863,
+    "top:tests": 20991,
+    "top:scripts": 158613,
+    "top:experiments": 533916519,
+    "top:docs": 2988837,
+    "top:diagnosis": 157081,
+    "top:data": 1745602573
+  },
+  "largest_included_files": [
+    [
+      176335305,
+      "data/raw/dbsLogs/test_event/10.0.3.14/pengyun-deployment_daemon/deployment-daemon.log"
+    ],
+    [
+      176335305,
+      "data/raw/dbsLogs/20260128_145731_shutdown12network/10.0.3.14/pengyun-deployment_daemon/deployment-daemon.log"
+    ],
+    [
+      175770999,
+      "data/raw/dbsLogs/20260128_135949_shutdown13host/10.0.3.14/pengyun-deployment_daemon/deployment-daemon.log"
+    ],
+    [
+      156848545,
+      "data/raw/dbsLogs/20260128_135949_shutdown13host/10.0.3.13/pengyun-deployment_daemon/deployment-daemon.log"
+    ],
+    [
+      113060512,
+      "data/raw/dbsLogs/20260128_135949_shutdown13host/10.0.3.13/pengyun-drivercontainer/drivercontainer.log"
+    ],
+    [
+      90644492,
+      "data/raw/dbsLogs/test_event/10.0.3.14/pengyun-drivercontainer/drivercontainer.log"
+    ],
+    [
+      90644492,
+      "data/raw/dbsLogs/20260128_145731_shutdown12network/10.0.3.14/pengyun-drivercontainer/drivercontainer.log"
+    ],
+    [
+      89642675,
+      "data/raw/dbsLogs/20260128_135949_shutdown13host/10.0.3.14/pengyun-drivercontainer/drivercontainer.log"
+    ],
+    [
+      60866848,
+      "experiments/output/parse/parsed/20260128_135949_shutdown13host/10.0.3.13/pengyun-system_daemon/systemdaemon.log.jsonl"
+    ],
+    [
+      55107908,
+      "data/raw/dbsLogs/test_event/10.0.3.12/pengyun-console/console.log"
+    ],
+    [
+      55107908,
+      "data/raw/dbsLogs/20260128_145731_shutdown12network/10.0.3.12/pengyun-console/console.log"
+    ],
+    [
+      54050810,
+      "data/raw/dbsLogs/test_event/10.0.3.14/pengyun-console/console.log"
+    ],
+    [
+      54050810,
+      "data/raw/dbsLogs/20260128_145731_shutdown12network/10.0.3.14/pengyun-console/console.log"
+    ],
+    [
+      50689640,
+      "data/raw/dbsLogs/20260128_135949_shutdown13host/10.0.3.14/pengyun-console/console.log"
+    ],
+    [
+      47212646,
+      "data/raw/dbsLogs/20260128_135949_shutdown13host/10.0.3.12/pengyun-console/console.log"
+    ]
+  ],
+  "symlinks_skipped": [
+    ".venv/lib64",
+    ".venv/bin/python",
+    ".venv/bin/python3",
+    ".venv/bin/python3.10"
+  ],
+  "exclusions_by_reason": {
+    "secret/configuration file; .env.example regenerated separately": 3,
+    "environment, dependency, cache, temporary, IDE, or secret directory": 3122,
+    "redundant generated delivery archive; nested credentials cannot be assumed safe": 1,
+    "compiled cache or temporary/backup file": 10,
+    "symlink: never followed or copied": 4
+  },
+  "environment_example_check": {
+    "exists": true,
+    "keys": [
+      "DEEPSEEK_API_KEY",
+      "DEEPSEEK_BASE_URL",
+      "DEEPSEEK_MODEL",
+      "QWEN_4BIT_OPENAI_BASE_URL",
+      "QWEN_8BIT_OPENAI_BASE_URL"
+    ],
+    "sensitive_nonplaceholder_count": 0
+  },
+  "disk_free_bytes": 402253455360
+}

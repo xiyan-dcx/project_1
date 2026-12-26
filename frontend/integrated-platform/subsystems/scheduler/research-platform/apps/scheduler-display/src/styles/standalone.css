@@ -1,0 +1,34 @@
+/* Standalone layout only; business components retain their original styles. */
+html, body { margin: 0; height: 100%; min-width: 320px; }
+#app { min-height: 100%; }
+.scheduler-shell { --shell-bg:#fff; --shell-side:#fafafa; --shell-fg:#252525; --shell-muted:#737373; --shell-border:#e8e8e8; --shell-hover:#efefef; display:grid; grid-template-columns:248px minmax(0,1fr); min-height:100vh; color:var(--shell-fg); background:var(--shell-bg); font-family:'Public Sans','Microsoft YaHei',sans-serif; }
+.scheduler-shell *, .scheduler-shell *::before, .scheduler-shell *::after { box-sizing:border-box; }
+.scheduler-dark { --shell-bg:#191919; --shell-side:#202020; --shell-fg:#eee; --shell-muted:#aaa; --shell-border:#363636; --shell-hover:#2c2c2c; color-scheme:dark; }
+.scheduler-sidebar { position:sticky; top:0; height:100vh; padding:16px 12px; display:flex; flex-direction:column; border-right:1px solid var(--shell-border); background:var(--shell-side); }
+.scheduler-brand { display:flex; gap:12px; align-items:center; padding:0 6px; min-height:40px; }
+.scheduler-brand-mark { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; background:var(--shell-fg); color:var(--shell-bg); flex-shrink:0; }
+.scheduler-brand strong { font-size:16px; font-weight:500; }
+.scheduler-brand strong span { display:block; font-size:11px; font-weight:400; color:var(--shell-muted); margin-top:2px; }
+.scheduler-nav-space { flex:1; }
+.scheduler-sidebar-footer { border-top:1px solid var(--shell-border); padding:12px 10px 4px; font-size:12px; }
+.scheduler-sidebar-footer a { display:flex; align-items:center; height:34px; padding:0 10px; margin-bottom:8px; border-radius:6px; color:var(--shell-muted); text-decoration:none; font-size:13px; }
+.scheduler-sidebar-footer a:hover { background:var(--shell-hover); color:var(--shell-fg); }
+.scheduler-sidebar-footer small { display:block; color:var(--shell-muted); font-size:12px; margin-top:4px; }
+.scheduler-workspace { min-width:0; }
+.scheduler-header { min-height:60px; padding:12px 24px; display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--shell-border); }
+.scheduler-header-title { font-size:16px; font-weight:500; white-space:nowrap; }
+.scheduler-header-description { border-left:1px solid var(--shell-border); padding-left:16px; font-size:12px; color:var(--shell-muted); }
+.scheduler-header-actions { margin-left:auto; display:flex; align-items:center; gap:24px; flex-shrink:0; }
+.scheduler-number { border-radius:999px; padding:3px 12px; font-size:12px; background:var(--shell-hover); color:var(--shell-muted); }
+.scheduler-header button { display:inline-flex; align-items:center; justify-content:center; gap:8px; color:var(--shell-fg); background:transparent; border:0; padding:6px; cursor:pointer; font:inherit; font-size:13px; }
+.scheduler-header .scheduler-menu { display:none; }
+.scheduler-content { overflow-x:auto; }
+/* Keep the desktop dashboard's existing fixed columns and panel dimensions.
+   On narrower desktop screens horizontal scrolling avoids shrinking the modules. */
+.sd-standalone { height:calc(100vh - 60px); min-height:760px; }
+@media(min-width:1440px) { .sd-standalone { min-width:1440px; } }
+.scheduler-dark .sd-root { color-scheme:dark; --sd-background:#191919; --sd-foreground:#eee; --sd-panel:#242424; --sd-inset:#202020; --sd-muted:#303030; --sd-secondary:#b0b0b0; --sd-primary:#eee; --sd-on-primary:#191919; --sd-success:#7bc6a4; --sd-warning:#dfb566; --sd-danger:#ef8c86; --sd-info:#91b5ef; --sd-cpu:#91b5ef; --sd-memory:#7bc4d4; --sd-flight-background:#253746; --sd-flight-foreground:#e6f1ff; --sd-flight-secondary:#a9c9e6; --sd-flight-accent:#8ac7ed; }
+.scheduler-shell a:focus-visible,.scheduler-shell button:focus-visible { outline:2px solid var(--shell-fg); outline-offset:3px; }
+.scheduler-skip { position:fixed; top:4px; left:4px; z-index:100; transform:translateY(-200%); padding:8px; background:var(--shell-bg); color:var(--shell-fg); }
+.scheduler-skip:focus { transform:none; }
+@media(max-width:767px) { .scheduler-shell { grid-template-columns:minmax(0,1fr); } .scheduler-sidebar { display:none; position:fixed; top:60px; left:0; width:248px; height:calc(100dvh - 60px); z-index:40; } .scheduler-sidebar-open { display:flex; } .scheduler-header { padding:12px 16px; gap:10px; } .scheduler-header .scheduler-menu { display:inline-flex; } .scheduler-header-description { display:none; } .scheduler-header-actions { gap:8px; } .scheduler-number { padding:3px 6px; } .sd-standalone { height:auto; min-height:calc(100vh - 60px); } }

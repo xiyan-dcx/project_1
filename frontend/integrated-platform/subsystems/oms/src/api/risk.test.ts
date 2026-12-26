@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  clusterRisk, eventRisk, hostRisks, isActiveAt, isProductionRecord, riskFactors, riskLevel, riskTrend,
+  clusterRisk, dedupeIncidents, eventRisk, hostRisks, isActiveAt, isProductionRecord, isStaleAt, monitoredHosts,
+  riskFactors, riskLevel, riskTrend,
 } from './risk'
 import type { EventRecord } from './types'
 
@@ -41,10 +42,50 @@ describe('risk index', () => {
     }), NOW)).toMatchObject({ category: 0.6, confidence: 0.8, scope: 0.75 })
   })
 
-  it('keeps risk for a day, halves it every three days after, and never drops below 0.3', () => {
+  it('keeps risk for a day and halves it every three days after', () => {
     expect(riskFactors(record({ occurred_at: hoursBefore(23) }), NOW).recency).toBe(1)
     expect(riskFactors(record({ occurred_at: hoursBefore(24 + 72) }), NOW).recency).toBeCloseTo(0.5)
-    expect(riskFactors(record({ occurred_at: hoursBefore(24 * 200) }), NOW).recency).toBe(0.3)
+    expect(riskFactors(record({ occurred_at: hoursBefore(24 + 144) }), NOW).recency).toBeCloseTo(0.25)
+  })
+
+  it('lists incidents left open for more than a week instead of scoring them', () => {
+    const lingering = record({ record_id: 'old', occurred_at: hoursBefore(7 * 24 + 1) })
+    expect(isStaleAt(lingering, NOW)).toBe(true)
+    expect(isStaleAt(record({ occurred_at: hoursBefore(7 * 24 - 1) }), NOW)).toBe(false)
+    expect(eventRisk(lingering, NOW)).toBeNull()
+    const risk = clusterRisk([lingering], NOW)
+    expect(risk).toMatchObject({ score: 0, level: 'low', events: [] })
+    expect(risk.stale.map((item) => item.record_id)).toEqual(['old'])
+    // A recovered incident is closed, not stale.
+    const recovered = record({ occurred_at: hoursBefore(30 * 24), status: 'resolved', resolved_at: hoursBefore(29 * 24) })
+    expect(isStaleAt(recovered, NOW)).toBe(false)
+    expect(clusterRisk([recovered], NOW).stale).toEqual([])
+  })
+
+  it('counts repeated diagnoses of one fault once, keeping the newest', () => {
+    const newest = record({ record_id: 'newest', generated_at: hoursBefore(1), occurred_at: hoursBefore(2) })
+    const earlier = record({ record_id: 'earlier', generated_at: hoursBefore(5), occurred_at: hoursBefore(2.25) })
+    const otherHost = record({ record_id: 'other-host', primary_failed_host: '10.0.3.12', occurred_at: hoursBefore(2) })
+    const later = record({ record_id: 'later', generated_at: hoursBefore(6), occurred_at: hoursBefore(3) })
+    const { incidents, duplicates } = dedupeIncidents([earlier, otherHost, newest, later])
+    expect(incidents.map((item) => item.record_id)).toEqual(['newest', 'other-host', 'later'])
+    expect(duplicates.map((item) => item.record_id)).toEqual(['earlier'])
+    expect(clusterRisk([earlier, newest], NOW)).toMatchObject({ score: 100, duplicates: [{ record_id: 'earlier' }] })
+    // Closing the newest diagnosis closes the fault, even though an older copy is still open.
+    expect(clusterRisk([earlier, { ...newest, status: 'resolved', resolved_at: hoursBefore(0.5) }], NOW).score).toBe(0)
+  })
+
+  it('measures reach against every monitored host', () => {
+    const single = record({ hosts: [{ host_ip: '10.0.3.13', analysis_url: '' }], impacted_hosts: ['10.0.3.13'] })
+    const elsewhere = record({
+      record_id: 'elsewhere', primary_failed_host: '10.0.4.1', status: 'resolved', resolved_at: hoursBefore(1),
+      hosts: ['10.0.4.1', '10.0.4.2', '10.0.4.3', '10.0.4.4', 'unknown_host'].map((host_ip) => ({ host_ip, analysis_url: '' })),
+      impacted_hosts: ['10.0.4.1'],
+    })
+    expect(monitoredHosts([single, elsewhere])).toHaveLength(5)
+    const [event] = clusterRisk([single, elsewhere], NOW).events
+    expect(event.factors).toMatchObject({ impactedHosts: 1, totalHosts: 5 })
+    expect(event.factors.scope).toBeCloseTo(0.5 + 0.5 / 5)
   })
 
   it('counts an incident only between its occurrence and its recovery', () => {
@@ -61,12 +102,12 @@ describe('risk index', () => {
     const half = { root_cause_category: 'host_shutdown_or_poweroff', occurred_at: hoursBefore(24 + 72) }
     const risk = clusterRisk([
       record({ ...half, record_id: 'a' }),
-      record({ ...half, record_id: 'b', confidence: 'low' }),
+      record({ ...half, record_id: 'b', confidence: 'low', primary_failed_host: '10.0.3.12' }),
     ], NOW)
     expect(risk.score).toBe(Math.round(100 * (1 - 0.5 * 0.7)))
     expect(risk.events.map((event) => event.record.record_id)).toEqual(['a', 'b'])
-    expect(clusterRisk([record(), record({ record_id: 'second' })], NOW).score).toBe(100)
-    expect(clusterRisk([], NOW)).toEqual({ score: 0, level: 'low', events: [] })
+    expect(clusterRisk([record(), record({ record_id: 'second', primary_failed_host: '10.0.3.12' })], NOW).score).toBe(100)
+    expect(clusterRisk([], NOW)).toEqual({ score: 0, level: 'low', events: [], stale: [], duplicates: [] })
   })
 
   it('maps scores to the four levels at their boundaries', () => {

@@ -1,0 +1,26 @@
+# Dependencies and local environments
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Build and test output
+dist/
+coverage/
+test-results/
+playwright-report/
+server.log
+
+# Credentials and local model settings
+.env
+.env.*
+!.env.example
+config.json
+
+# Large or generated data (raw logs, cached parses, pipeline outputs)
+data/raw/
+data/processed/
+experiments/output/
+
+.DS_Store

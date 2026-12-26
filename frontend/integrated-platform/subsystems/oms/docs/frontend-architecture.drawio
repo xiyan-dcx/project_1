@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="oms-frontend-architecture" name="前端架构与交互流程">
+    <mxGraphModel dx="1320" dy="650" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="650" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="frontendBoundary" value="Vue 3 + TypeScript 前端" style="rounded=1;arcSize=5;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#CDD5E0;strokeWidth=1;dashed=1;verticalAlign=top;align=left;spacingTop=15;spacingLeft=20;fontFamily=Microsoft YaHei;fontSize=20;fontStyle=1;fontColor=#203864;" vertex="1" parent="1">
+          <mxGeometry x="180" y="110" width="490" height="395" as="geometry" />
+        </mxCell>
+        <mxCell id="backendBoundary" value="Python 后端" style="rounded=1;arcSize=5;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#CDD5E0;strokeWidth=1;dashed=1;verticalAlign=top;align=left;spacingTop=15;spacingLeft=20;fontFamily=Microsoft YaHei;fontSize=20;fontStyle=1;fontColor=#203864;" vertex="1" parent="1">
+          <mxGeometry x="735" y="110" width="555" height="395" as="geometry" />
+        </mxCell>
+
+        <mxCell id="user" value="用户操作" style="rounded=1;arcSize=10;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#203864;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=20;fontColor=#172B4D;" vertex="1" parent="1">
+          <mxGeometry x="25" y="240" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="pages" value="业务页面 · Vue Router&#xa;&#xa;诊断分析 / 事件管理 / 系统设置&#xa;&#xa;Element Plus + Lucide" style="rounded=1;arcSize=6;whiteSpace=wrap;html=0;fillColor=#F5F7FA;strokeColor=#203864;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#172B4D;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="205" y="200" width="230" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="pinia" value="Pinia 状态管理&#xa;事件 / 任务 / 模型配置" style="rounded=1;arcSize=6;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#203864;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#172B4D;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="205" y="410" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="API 请求层&#xa;&#xa;统一请求 / 异常处理&#xa;结果数据适配" style="rounded=1;arcSize=6;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#203864;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#172B4D;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="490" y="225" width="155" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="flask" value="Flask 接口服务&#xa;&#xa;结果目录 / 模型配置&#xa;任务提交 / 状态查询" style="rounded=1;arcSize=6;whiteSpace=wrap;html=0;fillColor=#F5F7FA;strokeColor=#203864;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#172B4D;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="765" y="225" width="195" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="results" value="诊断结果文件&#xa;&#xa;事件 JSON / 主机分析&#xa;Markdown 报告" style="rounded=1;arcSize=6;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#203864;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#172B4D;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="165" width="215" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="pipeline" value="原有 Python 诊断流水线&#xa;&#xa;日志解析 → 特征提取 → 输入构建&#xa;服务摘要 → 主机分析 → 事件诊断" style="rounded=1;arcSize=6;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#203864;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=15;fontColor=#172B4D;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="365" width="250" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="openPage" value="访问" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#203864;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#334155;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.55;" edge="1" parent="1" source="user" target="pages">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="viewState" value="共享状态 / 更新界面" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#203864;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#334155;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="pages" target="pinia">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pageRequest" value="请求&#xa;响应" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#203864;strokeWidth=1.5;startArrow=block;startFill=1;endArrow=block;endFill=1;fontFamily=Microsoft YaHei;fontSize=13;fontColor=#334155;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.3958;" edge="1" parent="1" source="pages" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="http" value="同源 HTTP&#xa;JSON / 结果资源" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#203864;strokeWidth=2;startArrow=block;startFill=1;endArrow=block;endFill=1;fontFamily=Microsoft YaHei;fontSize=13;fontColor=#334155;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="flask">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="-28" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="readResults" value="读取结果" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#203864;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#334155;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;entryX=0;entryY=0.75;" edge="1" parent="1" source="flask" target="results">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="startTask" value="提交诊断任务" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#203864;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#334155;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.8;entryX=0;entryY=0.25;" edge="1" parent="1" source="flask" target="pipeline">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="990" y="321" /><mxPoint x="990" y="394" /></Array><mxPoint x="0" y="-12" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="writeResults" value="生成并保存" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#203864;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#334155;labelBackgroundColor=#FFFFFF;exitX=0.55;exitY=0;entryX=0.5233;entryY=1;" edge="1" parent="1" source="pipeline" target="results">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="taskProgress" value="更新进度 / 完成状态" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#64748B;strokeWidth=1.5;dashed=1;endArrow=open;endFill=0;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#475569;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;entryX=0.5;entryY=1;" edge="1" parent="1" source="pipeline" target="flask">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="862.5" y="451" /></Array><mxPoint x="0" y="18" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="pollTask" value="每 2 秒查询任务状态" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#64748B;strokeWidth=1.5;dashed=1;endArrow=open;endFill=0;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#475569;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.5;entryY=1;" edge="1" parent="1" source="pinia" target="api">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="567.5" y="445" /></Array><mxPoint x="0" y="20" as="offset" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="readingNote" value="前端负责页面展示与交互；Python 后端保留原有诊断计算逻辑。" style="text;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#203864;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="180" y="35" width="1110" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="pollingNote" value="页面切换或收起进度面板不会停止任务跟踪；轮询获得完成状态后，刷新诊断结果。" style="text;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="150" y="535" width="1140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="deploymentNote" value="部署方式：Vite 构建生成 dist/，由 Flask 同源提供页面和 API；开发模式由 Vite 代理接口请求。" style="text;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=15;fontColor=#64748B;" vertex="1" parent="1">
+          <mxGeometry x="150" y="580" width="1140" height="35" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

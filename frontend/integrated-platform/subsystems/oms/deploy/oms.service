@@ -1,0 +1,24 @@
+[Unit]
+Description=OMS Vue frontend + API server (port 3000)
+Documentation=file:///home/gaoruiyang/OMS-vue/fronted_run.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=gaoruiyang
+Group=gaoruiyang
+WorkingDirectory=/home/gaoruiyang/OMS-vue
+Environment=LANG=zh_CN.UTF-8
+Environment=OMS_HOST=0.0.0.0
+Environment=OMS_PORT=3000
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/gaoruiyang/OMS-vue/.venv/bin/python serve_all.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

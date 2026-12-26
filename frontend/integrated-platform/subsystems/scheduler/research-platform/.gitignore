@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.idea/
+*.log
+.DS_Store
+# 由 pnpm nginx:upstream 生成，不要手工编辑，也不要提交
+deploy/nginx/http/engine.upstream.conf

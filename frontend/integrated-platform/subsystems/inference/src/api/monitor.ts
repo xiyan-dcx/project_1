@@ -91,6 +91,11 @@ export interface MonitorDemo {
   analysis: { status: 'done' | 'error'; answer?: string; model?: string; latency_seconds?: number; message?: string }
 }
 
-export const getMonitorDemo = () => requestJson<MonitorDemo>('/monitor/demo')
-export const monitorDemoVideoUrl = (version: string) => `${apiUrl('/monitor/demo/video.mp4')}?v=${encodeURIComponent(version)}`
+export interface MonitorDemoCase { id: number; label: string; filename: string }
+export const getMonitorDemoCases = () => requestJson<{ cases: MonitorDemoCase[] }>('/monitor/demo/cases')
+export const getMonitorDemo = (caseId?: number) => requestJson<MonitorDemo>(
+  `/monitor/demo${caseId === undefined ? '' : `?case_id=${caseId}`}`,
+)
+export const monitorDemoVideoUrl = (version: string, caseId?: number) =>
+  `${apiUrl('/monitor/demo/video.mp4')}?v=${encodeURIComponent(version)}${caseId === undefined ? '' : `&case_id=${caseId}`}`
 

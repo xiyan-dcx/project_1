@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://llm-networkdiag.local/schema/log_record.schema.json",
+  "title": "NormalizedLogRecord",
+  "type": "object",
+  "required": [
+    "event_id",
+    "host_ip",
+    "service",
+    "log_file",
+    "line_no",
+    "format_type",
+    "message",
+    "raw_line",
+    "parse_ok"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1 },
+    "host_ip": { "type": "string", "minLength": 1 },
+    "service": { "type": "string", "minLength": 1 },
+    "log_file": { "type": "string", "minLength": 1 },
+    "line_no": { "type": "integer", "minimum": 1 },
+    "format_type": {
+      "type": "string",
+      "enum": ["java_like", "python_like", "spring_like", "unknown"]
+    },
+    "timestamp": {
+      "anyOf": [
+        { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3,6})?$" },
+        { "type": "null" }
+      ]
+    },
+    "level": {
+      "anyOf": [
+        { "type": "string", "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL"] },
+        { "type": "null" }
+      ]
+    },
+    "thread": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ]
+    },
+    "module": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ]
+    },
+    "module_line": {
+      "anyOf": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "null" }
+      ]
+    },
+    "message": { "type": "string" },
+    "raw_line": { "type": "string" },
+    "parse_ok": { "type": "boolean" },
+    "parse_error": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,23 @@
+{
+  "java_like": {
+    "description": "WARN [2026-01-28 13:42:05,249][thread]logger(180):message",
+    "regex": "^(?<level>[A-Z]+)\\s*\\[(?<ts>\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}[,\\.]\\d{3,6})\\]\\[(?<thread>[^\\]]+)\\](?<module>[^\\(\\:]+)(?:\\((?<module_line>\\d+)\\))?:(?<message>.*)$",
+    "time_formats": ["%Y-%m-%d %H:%M:%S,%f", "%Y-%m-%d %H:%M:%S.%f"]
+  },
+  "python_like": {
+    "description": "INFO [2026-01-28 13:42:07,477] [MainThread] [utils.logging_config] [logging_config.py:<module>:35]: msg",
+    "regex": "^(?<level>[A-Z]+)\\s*\\[(?<ts>\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}[,\\.]\\d{3,6})\\]\\s*\\[(?<thread>[^\\]]+)\\]\\s*\\[(?<module>[^\\]]+)\\]\\s*\\[(?<py_meta>[^\\]]+)\\]\\s*:\\s*(?<message>.*)$",
+    "module_line_from_py_meta_regex": "^(?<file>[^:]+):(?<func>[^:]+):(?<module_line>\\d+)$",
+    "time_formats": ["%Y-%m-%d %H:%M:%S,%f", "%Y-%m-%d %H:%M:%S.%f"]
+  },
+  "spring_like": {
+    "description": "WARN [2026-Jan-28 13:57:54.943][thread][class][108]:message",
+    "regex": "^(?<level>[A-Z]+)\\s*\\[(?<ts>\\d{4}-[A-Za-z]{3}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\\.\\d{3,6})\\]\\[(?<thread>[^\\]]+)\\]\\[(?<module>[^\\]]+)\\]\\[(?<module_line>\\d+)\\]:(?<message>.*)$",
+    "time_formats": ["%Y-%b-%d %H:%M:%S.%f"]
+  },
+  "hadoop_like": {
+    "description": "Hadoop MapReduce/YARN task log",
+    "regex": "^(?<ts>\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2},\\d{3})\\s+(?<level>[A-Z]+)\\s+\\[(?<thread>[^\\]]+)\\]\\s+(?<module>[^:]+):(?<message>.*)$",
+    "time_formats": ["%Y-%m-%d %H:%M:%S,%f"]
+  }
+}

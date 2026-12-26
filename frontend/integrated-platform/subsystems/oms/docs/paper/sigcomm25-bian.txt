@@ -1,0 +1,1308 @@
+                                   Towards LLM-Based Failure Localization
+                                       in Production-Scale Networks
+      Chenxu Wang1,2 , Xumiao Zhang2 , Runwei Lu2,3 , Xianshang Lin2 , Xuan Zeng2 , Xinlei Zhang2 ,
+    Zhe An2 , Gongwei Wu2 , Jiaqi Gao2 , Chen Tian1 , Guihai Chen1 , Guyue Liu4 , Yuhong Liao2 , Tao Lin2 ,
+                                         Dennis Cai2 , Ennan Zhai2
+                        1 Nanjing University               2 Alibaba Cloud             3 New York University Shanghai                4 Peking University
+
+
+Abstract                                                                                        (WAN) and tens of interconnected data centers. Network incidents
+Root causing and failure localization are critical to maintain relia-                           are, nevertheless, inevitable given the scale of our operations and
+bility in cloud network operations. When an incident is reported,                               can significantly impact reliability, potentially leading to revenue
+network operators must review massive volumes of monitoring                                     loss. To ensure efficient and effective network incident manage-
+data and identify the root cause (i.e., error device) as fast as possible,                      ment, we have developed a comprehensive monitoring system,
+making it extremely challenging even for experienced operators.                                 benefiting from recent advances in network telemetry and moni-
+Large language models (LLMs) have shown great potential in text                                 toring [7, 22, 41, 62, 90]. The system initially attempts to self-heal
+understanding and reasoning. In this paper, we present BiAn, an                                 using predefined rules and automated solutions based on operators’
+LLM-based framework designed to assist operators in efficient inci-                             years of experience. However, not all incidents are straightforward
+dent investigation. BiAn processes monitoring data and generates                                enough to be directly addressed—complex cases still require manual
+error device rankings with detailed explanations. To date, BiAn has                             investigation, in particular for identifying root causes and locating
+been deployed in our network infrastructure for 10 months and                                   failures. Mitigation actions are taken afterward. Incident investiga-
+it has successfully assisted operators in identifying error devices                             tion is the most time-consuming and cognitively demanding in the
+more quickly, reducing time to root causing by 20.5% (55.2% for                                 workflow.
+high-risk incidents). Extensive performance evaluations based on                                   When an incident occurs, operators carefully review massive
+17 months of real cases further demonstrate that BiAn achieves                                  logs from diverse monitoring tools, understand interdependencies
+accurate and fast failure localization. It improves accuracy by 9.2%                            between anomalous events as well as affected devices, analyze the
+compared to the baseline approach.                                                              root cause, and finally identify the faulty device (see Figure 3 for
+                                                                                                a detailed case). Due to time constraints, oftentimes they need to
+CCS Concepts                                                                                    finish the investigation before thoroughly reviewing all available
+• Networks → Data center networks; Network management;                                          logs. The urgency of an incident increases as time goes by. Con-
+Network monitoring; Network reliability.                                                        sequently, the efficiency and accuracy are often bottlenecked by
+                                                                                                operators’ limited capacity to process large amounts of informa-
+Keywords                                                                                        tion. In addition, as our network infrastructure evolves, it becomes
+Data Center Networks, Network Troubleshooting, Incident Man-                                    increasingly challenging for operators to perform fast and accurate
+agement, Root Cause Analysis, Large Language Model, AIOps                                       failure localization. Therefore, we aim to design a tool to assist in
+                                                                                                the reasoning process of incident investigation.
+ACM Reference Format:                                                                              Large language models (LLMs) have demonstrated superior ca-
+Chenxu Wang1,2 , Xumiao Zhang2 , Runwei Lu2,3 , Xianshang Lin2 , Xuan
+                                                                                                pabilities in efficiently reading and reasoning over large-scale data,
+Zeng2 , Xinlei Zhang2 ,, Zhe An2 , Gongwei Wu2 , Jiaqi Gao2 , Chen Tian1 ,
+                                                                                                particularly in handling complex tasks. Leveraging LLMs to under-
+Guihai Chen1 , Guyue Liu4 , Yuhong Liao2 , Tao Lin2 , Dennis Cai2 , Ennan
+Zhai2 . 2025. Towards LLM-Based Failure Localization in Production-Scale                        stand textual data from monitoring tools and assist operators in
+Networks. In ACM SIGCOMM 2025 Conference (SIGCOMM ’25), September                               failure localization presents a promising direction. LLMs surpass
+8–11, 2025, Coimbra, Portugal. ACM, New York, NY, USA, 16 pages. https:                         traditional automated methods in logical reasoning and generaliz-
+//doi.org/10.1145/3718958.3750505                                                               ability for unseen incidents. Previous research on applying LLMs
+                                                                                                in network operations [5, 16, 33, 65, 81] either is limited to coarse-
+1     Introduction                                                                              grained analysis, still requiring operators to identify root causes; or
+As one of the largest public cloud providers, Alibaba Cloud serves                              utilizes only partial information (e.g., incident summaries), which
+millions of customers all over the world 24×7. We build and operate                             oversimplifies failure localization (§2.3).
+a global network infrastructure consisting of a wide area network                                  We present BiAn1 , a practical and comprehensive system for
+                                                                                                accurate and fast root causing and failure localization in Alibaba
+Permission to make digital or hard copies of all or part of this work for personal or           Cloud’s network infrastructure. BiAn employs LLM agents powered
+classroom use is granted without fee provided that copies are not made or distributed           by carefully crafted prompts to understand network monitoring
+for profit or commercial advantage and that copies bear this notice and the full citation
+on the first page. Copyrights for components of this work owned by others than the
+                                                                                                logs, extract key information, reason through incidents, and assist
+author(s) must be honored. Abstracting with credit is permitted. To copy otherwise, or          operators by providing error device rankings with explanations.
+republish, to post on servers or to redistribute to lists, requires prior specific permission   BiAn achieves its goal through the following design aspects:
+and/or a fee. Request permissions from permissions@acm.org.
+SIGCOMM ’25, Coimbra, Portugal                                                                  1 In ancient Chinese mythology, Bi An is a divine beast known for its strong sense of
+© 2025 Copyright held by the owner/author(s). Publication rights licensed to ACM.                justice and ability to distinguish right from wrong. We named our system BiAn to
+ACM ISBN 979-8-4007-1524-2/2025/09                                                               reflect its role in intelligently analyzing root causes and identifying error devices in
+https://doi.org/10.1145/3718958.3750505                                                          complex network environments.
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                                Chenxu Wang, Xumiao Zhang et al.
+
+
+Hierarchical reasoning for large data scale (§4.1). Facing the                                                    Self-healing
+logs generated by various monitors for different affected devices,
+                                                                                                               ~90%
+not only is it impractical for human operators to analyze based on             Network           Anomaly
+                                                                              Monitoring         Detection
+all the data, but also LLMs struggle to capture the most relevant                                              ~10%
+information at once. To tackle this, BiAn approaches the local-                                                      Manual            Incident
+                                                                                                                  Investigation        Mitigation
+ization task through three separate steps: (1) It first summarizes
+monitor alerts into simplified alert reports. (2) Then, it groups these
+reports by device and conducts device-level anomaly analysis fol-
+                                                                                  Figure 1: Network incident management workflow.
+lowing standard operating procedures (SOPs) compiled from years
+of incident handling experience by operators. (3) Finally, BiAn com-        Europe, Asia, and Oceania. A private WAN serves as the backbone,
+bines all single-device analysis results to derive failure scores for       interconnecting all these data center networks. Our network oper-
+candidate devices based on their suspicion levels.                          ations center (NOC) acts as the guardian for all network traffic. As
+Multi-pipeline integration to tackle complexity (§4.2). In large-           incidents in the physical network can significantly impact overall
+scale networks with countless devices interconnected, an incident           reliability, which is our top priority, network incident management
+caused by one device can spread across a number of logically nearby         (IM) is a key focus for the team.
+devices, all of which may present anomalous behaviors at different
+                                                                            2.1    Incident Management Workflow
+times. To address the spatial and temporal complexity, we include
+two additional dimensions of data, network topology and event               Figure 1 illustrates our operators’ IM workflow, consisting of sev-
+timeline, into the original processing pipeline. By integrating these       eral steps: network monitoring, anomaly detection, self-healing,
+three pipelines, BiAn performs more comprehensive reasoning on              incident investigation, and incident mitigation. Over the years,
+incidents and generates scores with more informed explanations.             we have developed a sophisticated network monitoring system
+                                                                            equipped with a variety of tools, including foundational diagnostic
+Continuous updating to cope with network evolution (§4.3).                  utilities like ping and traceroute, statistical traffic analysis tech-
+As our network components and configurations rapidly evolve,                niques, and more advanced solutions adapted from state-of-the-art
+operators need to learn from historical incident handling and keep          efforts [7, 22, 41, 62, 90]. They process raw monitoring data and gen-
+their operating procedures and knowledge up-to-date. The same               erate alerts for anomalous behaviors. When anomalies are detected,
+applies to BiAn. We propose to continuously “train” the prompts             the system first mitigates them via predefined rules and automated
+for reasoning tasks. Specifically, we use LLMs’ capabilities of gen-        solutions, which is called self-healing. However, in a large-scale
+eration, reflection, and summarization to extract useful knowledge          network, there are always issues that are too complex to be directly
+from historical incidents. We then enrich the task prompts with             addressed by the system or that are previously unseen. The system
+this knowledge digest to enhance BiAn’s reasoning performance.              reports them as “incidents” and on-call operators get involved. In
+Optimizations for practical consideration (§4.4). To make BiAn              a typical week, 2377 anomalies can be self-healed while 202 are
+practically useful in assisting operators with failure localization, it     handled by our operators (i.e., incidents).
+needs to be fast (real-time) and resource-efficient. We utilize smaller
+LLMs to conduct simpler tasks, such as monitor alert summary and
+                                                                            2.2    Failure Localization and Limitations
+single-device analysis, and apply fine-tuning to incorporate domain-        When complex incidents bypass self-healed, operators step in to
+specific knowledge. In this way, we can achieve both improved               further investigate. For effective mitigation, they need to find the
+localization accuracy and reduced reasoning latency. We also devise         root cause of the incident and locate the failure (i.e., error device).
+an early stop mechanism to prevent redundant processing when                In this case, the system is more like providing preliminary “clues”
+BiAn has already obtained high confidence after the initial stage of        or “recommendations”, rather than definitive localization results.
+processing. Additionally, we enable parallel execution for the same         Operators continue with outputs from the upstream monitoring
+level of agents to run simultaneously.                                      and diagnosis systems.
+   BiAn has been deployed in our global network infrastructure              Why failure localization is hard for the operators? The man-
+for almost a year (10 months) and has proven its ability to assist          ual investigation is an iterative reasoning process. Operators first
+operators in network incident investigation. We present A/B tests,          review the incident description generated by the system. Then, they
+feedback from operators, and representative real cases, to demon-           pick a few monitoring data types and retrieve the corresponding
+strate its effectiveness (§5). Besides, with real incident data collected   alerts. Initial analyses rarely yield clear conclusions. Thus, they
+over the past 17 months, we conduct extensive offline experiments           continue to obtain and analyze additional types of data until they
+to comprehensively evaluate the performance of BiAn across var-             have sufficient confidence in identifying the root cause and error
+ious aspects (§6). We discuss several lessons learned through the           device. Based on our experience, this process is challenging for our
+design, deployment, and evaluation of BiAn (§7).                            operators due to the following reasons:
+Ethics. This work does not raise any ethical issues.                         1 Excessive alerts: An incident can trigger anomalies of varying
+                                                                            degrees across several to hundreds of devices in the network, each
+2    Background and Motivation                                              potentially generating hundreds of alerts. The total size of relevant
+Alibaba Cloud operates a global network infrastructure that sup-            monitor alerts for an incident can exceed 1 GB (8k log entries), with
+ports a wide range of cloud services, including computing, storage,         an average of 26.4 MB, as shown in Figure 2.
+and AI training/inference. By January 2025, this infrastructure spans        2 Complex root causing: Under time pressure, it is impractical
+87 data centers across 29 geographical regions in North America,            for operators to analyze based on all available information. The
+Towards LLM-Based Failure Localization in Production-Scale Networks                                           SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal
+
+
+       101                  102                    103                      104          A1              A2                   A     Incident Response Log
+                                                                                                                                     L Time     Message
+       1                                                                                                                             1 01:08:08 [First event] Large packet loss in DC XXX.
+
+      0.8        Entry Count                                                                                                         2 01:10:06 Incident reported: B2-A1 Flapping. On-call notified.
+                                                                                                                                     3 01:11:55 Incident reported (auto merged): B3-A1 Flapping.
+                                                                                        ① Flapping
+                 Data Size (MB)                                                                      ❗         ❗② Flapping           4 01:11:59 [Batch] Multiple device Ping drop.
+CDF
+
+
+
+
+      0.6                                                                                                                            5 01:12:14 [Log] Affected BUs notified.
+                                                                                  B1            B2                B3          B      6 01:12:26 Incident reported (auto merged): No Ping from B2.
+
+      0.4                                                                                            ❗                               7 01:13:38 On-call sync: flapping, ping alerts persist.
+                                                                                                                                     8 01:14:01 Incident reported (auto merged): ICMP level B.
+                                                                                              ③ Can’t Ping                           9 01:14:44 [Log] Packet loss stable.
+      0.2                                                                                                                     ❗     10 01:15:30 On-call sync: DC confirmed, multiple device alerts.
+                                                                                                                 ④ ICMP Alert (B)   11 01:15:30 Backup OC engineers involved.
+                                                                                                                                    12 01:15:50 [Log] OC XXX: Suspect service update-related.
+       10-2        10-1        100          101          102          103                       C1                            C     13 01:17:29 [Log] Impact scope synced with affected BUs.
+
+                     Per-Incident Monitor Alert Statistics                                                                          14 01:18:11 [Log] OC XXX: service update OK.
+                                                                                                                                    15 01:19:09 [Log] OC YYY: level B traffic drop.
+                                                                                                                                    16 01:23:00 More OC engineers involved.
+                                                                                                                                    17 01:26:47 Initial root cause identified, B2.
+                                                                                                                                    18 01:26:50 [Log] Start tracing on B2.
+              Figure 2: Large volume of monitoring data.                                        D1                            D     19 01:28:15 Tracing data confirmed B2.
+                                                                                                                                    20 01:30:28 Mitigation done.
+
+
+
+
+                                                                                        Figure 3: A motivating example (partial topology).
+root causes of many failures are complex, and there is no fixed rule
+for the investigation. It often takes more than 10 minutes to identify                One might ask: why not rely solely on traditional automated meth-
+a root cause, exceeding our service-level agreements (SLAs). The                  ods (e.g., heuristic-based, statistical)? While such methods are valu-
+longest cases may take over half an hour.                                         able and already help mitigate countless anomalies, they are often
+ 3 High incident load: As mentioned, operators need to handle a                   based on specific metrics or historical patterns, limiting their ability
+large number of incidents (e.g., 202 incidents in a week). As a result,           to generalize to previously unseen cases. Extending those tools
+the efficiency and accuracy of failure localization become heavily                to handle new cases is expensive, and achieving 100% coverage is
+dependent on the expertise and experience of operators.                           unrealistic. By contrast, similar to human operators, LLMs excel at
+   Taking the incident in Figure 3 as an example. The monitoring                  logical reasoning and possess greater generalization capabilities.
+system detected an alert of significant packet loss in a data center,             Thus, LLMs can serve as a bridge, complementing existing tools
+which resulted in multiple incidents being reported within 4 min-                 by assisting operators in incidents that require a holistic analysis
+utes, though merged later. These include flapping between core                    of available information to identify root causes confidently. We
+routers 𝐵2 − 𝐴1 and 𝐵3 − 𝐴1 (L2, L3 in the Response Log), an un-                  present a detailed comparison between LLM-based and traditional
+reachable router 𝐵2 (L6), and an ICMP-related incident (L8). Tens                 methods later in §6.1.
+of high-risk alerts appeared over time. Operators first suspected                     We are not the first to explore the use of LLMs in network-
+service updates (L12), which were ruled out after checking update                 ing [5, 16, 33, 56, 65, 69, 72, 81, 84, 86]. However, prior works on
+histories (L14). Next, they shifted focus to traffic drops. After in-             physical network operations are limited in several ways. Some
+vestigation, the root cause was identified as 𝐵2 (L17). To confirm                focus on monitoring or only provide coarse-grained root cause
+𝐵2 was not affected by neighboring devices like 𝐵3, active probing                analysis: MonitorAssistant [81] generates guidance-oriented anom-
+was conducted (L18). 22 minutes after the first alert, they finished              aly reports. Oasis [33] assesses the impact scope of outages and
+the mitigation, by isolating 𝐵2 (L20). Despite immediate attention,               produces summaries. RCACopilot [16] outputs the root cause cat-
+operators had to review alerts of affected devices, engage in ex-                 egory with explanations after triggering active probing. For the
+tensive discussions, and go through trial and error. Faced with the               incident in Figure 3, these tools can only return a summary list-
+complication of massive alerts, it is challenging for them to pinpoint            ing the range of affected devices with suspect information rather
+the root cause methodically.                                                      than directly pointing out the specific culprit, 𝐵2. The operators
+   A major difficulty in this process is the conflict between the                 still have much work to do. NetAssistant [65] recognizes diagnosis
+massive amount of information generated by the monitoring system                  intent and follow predefined workflows to process queries, leav-
+and the limited capacity of operators to consume it. As the network               ing the investigation task to network users/operators. Ahmed et
+scales up, the challenges ahead only grow.                                        al. [5] study GPT’s capabilities in producing root causes and mit-
+Our goal. We aim to develop a system that facilitates fast, accurate              igation steps from incident titles and digests. Compared to using
+root causing and failure localization for our large-scale network                 detailed logs, the lack of deep visibility into incidents cannot lead
+infrastructure (including WAN and data center networks). Note                     to fully informed decisions. In Figure 3, this type of solution cannot
+that we are not replacing any existing monitors or data analytic                  pinpoint 𝐵2 based on auto-generated, low-quality incident digests.
+algorithms. Instead, we intend this system as an assistant to our                 We thus decide to build an LLM-powered root causing and failure
+operators during incident investigation. The IM workflow shown                    localization system to meet our goal.
+in Figure 1 remains the same.                                                     2.4    Challenges
+2.3         Opportunities with LLMs                                               Building such a system poses the following challenges:
+Recently, large language models (LLMs) such as GPT [3], Claude [2],               Large volume and diversity of data. As mentioned in §2.2, an
+Llama [64], Gemini [63], and Qwen [10], trained with large text                   incident can affect many network devices, and the monitoring sys-
+corpora, have demonstrated superior capabilities in text reading and              tem generates logs of dozens of types. Hence, the system must
+reasoning. The outputs of upstream monitors and data processing                   efficiently extract relevant information necessary for accurate lo-
+tools are mainly textual, and are designed for human operators to                 calization from this sea of data.
+interpret. Besides, unlike humans, LLMs are not prone to mental                   Complex device and event relationships. Affected devices may
+stress and can operate continuously and efficiently. These present                span different parts of the network and trigger events at different
+a promising direction to assist in the reasoning process.                         times. The spatial (i.e., topological) and temporal interdependencies
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                                          Chenxu Wang, Xumiao Zhang et al.
+
+
+among devices and events complicate the process of tracing the                        operators to carefully read vast amounts of data, logically reason
+original error device.                                                                step by step to identify the error device, and make the final decision.
+Need for fast investigation. In production environments, it is                        With BiAn, the search space is greatly reduced, and the entire pro-
+crucial to detect and fix incidents as quickly as possible. Unsuc-                    cess is transformed to reviewing BiAn’s output (i.e., device ranks
+cessful incident investigation, whether due to slow responses or                      and explanations), validating the results by selectively checking
+incorrect diagnoses, can lead to significant revenue loss and harm                    relevant data sources, and making more informed decisions, faster
+the provider’s reputation. For example, major cloud service outages                   (see Figure 8a for detailed comparisons).
+can cost companies $1 million per hour as reported [1].                               4     Design
+Rapid evolution of network infrastructures. Modern network
+                                                                                      This section introduces the key components of BiAn and describes
+infrastructures are highly dynamic, with frequent updates to com-
+                                                                                      how it addresses each challenge outlined in §2.4.
+ponents and topologies. This changing environment makes it chal-
+lenging to maintain consistent performance over time and calls                        4.1    Hierarchical Reasoning
+for an adaptable solution that continuously learns from changes in                    The current incident investigation (§2.2) is primarily driven by hu-
+network configurations as well as past incident investigations to                     man operators. During an incident, the monitoring system generate
+stay effective.                                                                       thousands of alerts, making it impossible for operators to review
+Result explainability and consistency. The main purpose of                            everything in time. While LLMs are more capable of reading effi-
+building this automated system is to “assist” operators rather than                   ciently, they too face limitations: LLMs have token limits as they
+to fully replace them. Therefore, its outputs need to come with                       cannot absorb too much information at a time; and they can be
+explanations so that operators can easily understand and trust.                       distracted by irrelevant information. Our approach is to process
+Besides, the inherent randomness of LLMs should be minimized to                       different types of alerts for different devices separately and breaks
+prevent unpredictable changes in outputs that can disrupt operators’                  down the investigation process into structured steps: monitor alert
+decision-making process.                                                              summary, single-device anomaly analysis, and joint scoring.
+3     Overview                                                                        Monitor alert summary. We first utilize LLMs to process incident-
+We propose BiAn, a practical LLM-powered root causing and fail-                       related alert data produced by 11 upstream monitoring tools, as
+ure localization system for cloud network operations. Acting as                       listed in Figure 5 (left). These tools are developed for various pur-
+an assistant in incident investigation, BiAn uses LLMs to under-                      poses and have been refined over the years of operation, to compre-
+stand monitor alerts, reason about root causes, and identify error                    hensively monitor network health and performance. When certain
+devices. This approach mirrors the thinking and handling processes                    thresholds for indicators such as climbs, slumps, spikes, or dips in
+of network operators during the investigation. Figure 4 shows the                     time series data are met, the corresponding monitor generates a
+architecture of BiAn.                                                                 log item. For instance, the “Device Ping Log” tool tracks dropped
+    When an incident is reported, BiAn takes as input monitor alerts                  Ping packets between devices and records details such as device
+for candidate devices and predicts the probabilities of each device                   name, dropped Ping count, timestamps, and device role.
+being the actual error device, utilizing its internal knowledge about                     In BiAn, each type of alert is processed by a dedicated LLM
+network incidents and reasoning capability. The candidates are                        agent which is carefully prompted to extract key information and
+the most suspicious devices, selected by the upstream automated                       summarize anomalous behaviors. For each device, BiAn generates
+monitoring system.2 Since the alert data may contain redundancy                       11 highly condensed summaries and forwards them for subsequent
+and noise due to the logging formatting, we first preprocess it to                    analysis. This approach allows us to easily extend BiAn for other
+remove empty items (e.g., keys with no values) and unused fields.                     monitoring tools by adding new LLM agents. The prompt tem-
+Then, LLM agents that we build following the standard operating                       plate consists of five parts: role definition, input field description,
+procedures (SOPs) established by operators, analyze and reason                        summary guidelines, alert example, and expected summary, and
+about the incident. The output of BiAn is a ranked list of candidate                  response format. Additional details, including the prompt templates
+devices with explanations for operators to review. Compared to a                      and an input example of monitor alert summary agents, are pro-
+single answer, this ranked list adds fault tolerance: operators can                   vided in Appendices A and B.
+investigate secondary devices when the top-ranked is incorrect (see                   Single-device anomaly analysis. Given the summarized alerts,
+§6.1 for more discussion). We reiterate that BiAn is not designed to                  we should answer an important question: what anomaly can we
+replace human operators, but to significantly reduce distractions                     derive from the data?
+from irrelevant information. Operators make the final decisions for                     Key Experience. Our operators have defined 7 scenarios of
+incident mitigation.                                                                    anomalies (Figure 5 right), based on their 10-year operational
+    Originally, operators would have to quickly go through system-                      experience. These scenarios can cover all anomalies that an error
+generated incident summaries and extensive monitoring data. Al-                         device may present. Each anomaly analysis relies on a specific
+though the monitoring system provides key information for local-                        combination of alert types (left).
+ization, it hides in the flood of alerts. Due to limited information
+                                                                                         More importantly, operators’ experience also shows that such a
+processing capacity, operators usually spend considerable time
+                                                                                      small number of scenarios can cover 100% of incidents observable
+filtering out irrelevant alerts. The traditional workflow requires
+                                                                                      through alerts, which significantly simplifies our design. These sce-
+2 The system has a default sorting mechanism that considers the volume and severity   narios represent low-level symptoms commonly found on devices
+ of alerts. The number of candidates is empirically set (e.g., 6).                    in large-scale networks and are not tied to specific architectures or
+Towards LLM-Based Failure Localization in Production-Scale Networks                                                        SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal
+
+
+    Reasoning Stage 1: Pipeline 1 only
+             Monitor Alert Summary (Step 1)                                        Device Anomaly Analysis (Step 2)                             Joint Scoring (Step 3)
+                     Tool 1                         Tool 1                                    Device Down                                             Device       Score
+            A          Tool 2 ⋯             B         Tool 2 ⋯                    A                                    B
+                                                                                              Congestion
+                           Tool N                         Tool N                                                                                A                    0.40
+                                                                                              Flapping                       Flapping
+                                                                                                                                                B                    0.23
+                     Tool 1                         Tool 1
+            C          Tool 2 ⋯             D         Tool 2 ⋯                    C           Device Down              D                        C                    0.28
+                           Tool N                         Tool N
+                                                                                                                             Traffic Drop
+                                                                                              Flapping                                          D                    0.09
+
+
+    Reasoning Stage 2: Pipelines 1,2,3                              (When early stopped, the scores will not change)                              Y       Early
+                                                                                                                                                          Stop
+                                                                                            Integrated Root Causing
+             Device Ranking & Explanations                                                                                                                     N
+                                                                                   Pipe. 2: Topology              Pipe. 3: Timeline
+                    Device          Score   Reason                                       A               Device Down                                  Device   Analyses
+                                                                                                         Congestion                                                Device Down
+                A                   0.84        ⋯                                                        Flapping                               A                  Congestion
+                                                                                         D                                                                         Flapping
+
+                B                   0.06        ⋯                                                                                               B                  Flapping
+                                                                                  B                        C
+                                                                                                                                                                   Device Down
+                C                   0.10        ⋯                                                                                               C                  Flapping
+                                                                                 Flapping          Device Down
+                                                                                                   Flapping
+
+
+Figure 4: System architecture of BiAn: The two-stage reasoning process first assigns initial scores to all candidates based on
+anomaly analysis. In Stage 2, which incorporates more comprehensive data for a narrowed list of devices, the error device
+stands out with more pronounced score differences.
+
+        Data Source Type                            Device Anomaly Scenario                    and more numerous behaviors compared to others, which may also
+        Dashboard Alarms                                    Device Down                        have anomalies found, but only less severe or partial.
+            Link States
+         Link Traffic Usage                                  Congestion                        4.2         Three-pipeline Integration
+        Traffic Drop Device                                                                    Given the complex spatial and temporal relationships between de-
+                                                             Traffic Drop
+            Packet Error                                                                       vices and anomaly events (§2.2), sometimes the system cannot confi-
+          High-risk Syslog                                       Flapping                      dently identify the error device using the above SOP-based pipeline
+          Device Ping Log                                                                      (Pipeline 1), which mainly focuses on single-device anomalies and
+                                                         Network Changes                       their severity levels. Besides, the process demands accurate results.
+         Port Down Events
+         Command History                                    Syslog Surge
+                                                                                               To address such challenges, BiAn incorporates additional infor-
+      Device Change History                                                                    mation through two more pipelines, network topology and event
+          Syslog Volume                                      Alarm Count                       timeline, to create a two-stage reasoning framework.
+                                                                                               Pipeline 2: Network topology. As network devices are intercon-
+Figure 5: Mapping of data source types and device anomaly                                      nected, anomalies can propagate: anomalies on one device may
+scenarios. An example of analysis is provided.                                                 cause anomalous behaviors on its neighbors. For example, if Device
+                                                                                               𝐴 is a parent node of Devices 𝐵 and 𝐶, and anomalies are detected
+device vendors. Some issues such as silent packet drops may not
+                                                                                               on all three devices, 𝐴 is likely the source of the incident. To account
+generate alerts and are thus out of scope.
+                                                                                               for this, BiAn extracts topology-related information from logs. It
+   Driven by the above insights, we employ 7 LLM agents (see
+                                                                                               identifies a smaller sub-topology that includes all suspect devices.
+prompt template in Appendix A), each responsible for analyzing
+                                                                                               This approach allows BiAn to focus on the most relevant topologi-
+single devices for one of the anomaly scenarios according to the
+                                                                                               cal information during analysis. We create an agent that processes
+mapping in Figure 5. For example, the Flapping analysis uses “Dash-
+                                                                                               JSON-formatted topology data using the following algorithm:
+board Alarms” and “Port Down Events” summaries to determine
+whether a device has a flapping anomaly. An anomaly is not the                                    1 Find the shortest paths between every two devices.
+root cause of the incident, and one device can exhibit multiple                                   2 For any pair of suspect devices, for instance, A and B, remove
+anomalous behaviors.                                                                             the shortest paths between A and B if a suspect device C exists
+                                                                                                 on their shortest path. The A-B relationship can be represented
+Joint scoring. In the last step, BiAn consolidates the anomaly anal-
+                                                                                                 via A-C and B-C instead.
+ysis reports from all suspect devices to reason about the root cause
+                                                                                                  3 Construct a topology using the shortest paths left.
+of the incident and locate the error device. For the joint reasoning,
+                                                                                                  4 Simplify the topology by aggregating non-suspect network
+operators set severity levels for different anomaly scenarios. An
+                                                                                                 devices in the same device group into a single node.
+LLM agent is tasked to evaluate the compiled reports and generate
+failure scores for all suspect devices, reflecting the likelihood that                         Pipeline 3: Event timeline. Different anomalies on different de-
+each device is the error device. The scores add up to 1. The highest-                          vices occur at different times. The underlying insight is that devices
+scoring device is marked as the error device. This step is based on                            with anomalies reported earlier have higher suspicion. BiAn takes
+another key insight: The error device typically exhibits more severe                           into account the timeline data when performing the final reasoning.
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                                                      Chenxu Wang, Xumiao Zhang et al.
+
+
+               Reasoning Stage 2 - Integrated Root Causing                                                        Exploration     (trial count is configurable)       Reflection
+  You are an experienced network operations engineer specializing in investigating                                                   Reasoning Trials
+  complex incidents in large-scale networks. Your task is to analyze reports of suspect
+  devices, identify the most possible error device, and provide explanations.
+  Anomaly Analysis Reports:
+     <Device A>: {Analysis 1}: {Analysis content}, {Analysis 2}: {Analysis content}, …    Incident Logs      High Temperature T                                         Compare
+     …                                                                                                                                                             Incorrect & Correct
+  Network Topology:
+     [<Device A>, <Device B>], [<Device A>, <Device D>, <Device C>], …
+                                                                                                 Refined Prompt                                                   Knowledge
+     …
+  Global Timeline:
+     {Timestamp 1}: {Event 1}, {Timestamp 2}: {Event 2}, {Timestamp 3}: {Event 3}, …
+     …
+  Principles for Investigation (SOPs):
+   1. Anomaly analysis
+   2. Differences between devices
+   3. Alarm count comparison                                                                                    Prompt                                               Knowledge
+   4. Timeline and Topology                                                                                   Augmentation                                          Consolidation
+
+   Figure 6: Prompt template for integrated root causing.                                      Figure 7: Continuous prompt updating mechanism.
+Specifically, the timeline is a list of events from all devices in the                    anomaly scenarios (or removal of stale ones). For the scoring step
+order of start times.                                                                     (Step 3), a more sophisticated mechanism is needed to enable LLM
+Integrated root causing. BiAn does not execute all three pipelines                        agents to update continuously. Manually reviewing and revising
+at the beginning. After running Pipeline 1 on all devices and ob-                         task prompts is straightforward but labor-intensive, which calls for
+taining initial scores, BiAn filters out devices with low suspicion                       automated training. However, challenges arise in constructing a
+and starts the second reasoning stage on the remaining devices.                           training dataset. Data augmentation cannot be used here as we aim
+Specifically, borrowing from LLMs, we define a Top-p concept to                           for explainable outputs; while operators can label error devices in
+retain the devices whose cumulative scores, after applying softmax                        post-incident reviews, scoring and explanations are subjective and
+and ranking in descending order, reach a threshold (𝑝). This en-                          require detailed reasoning. Thus, fine-tuning or retrieval augmented
+sures the remaining device data is kept relevant and focuses on the                       generation (RAG) [39] with historical data is impractical.
+most suspicious devices. Then, with an enhanced final reasoning                              To address this, we propose to train LLM’s prompts instead of
+LLM agent, BiAn performs integrated root causing and generates                            its parameters. This involves two phases: (1) extracting knowl-
+failure scores with data from all three pipelines: device anomaly                         edge from past incidents using LLM’s generation, reflection, and
+reports, topological relationships, and temporal event data. The                          summarization capabilities, and (2) integrating the knowledge into
+prompt for this agent, as presented in Figure 6, specifies the task                       prompts to enhance reasoning. The algorithm in Figure 7 runs as
+objective, combines information from three pipelines, and lists prin-                     an iterative loop with four parts: exploration, reflection, knowledge
+ciples for root cause analysis. By incorporating data from multiple                       consolidation, and prompt augmentation. This requires designing
+aspects, this approach addresses the limitations of reasoning on                          and building additional LLM agents.
+a single pipeline, improving the overall localization performance.                        Exploration. Initially, the scoring agent performs 5 reasoning at-
+Also, when Pipelines 2 and 3 provide stronger evidence for alternate                      tempts for each incident with the current task prompt. We evaluate
+causes, BiAn can adjust its predictions from Pipeline 1 accordingly.                      the accuracy and filter out cases with perfect accuracy (i.e., 100%).
+   Furthermore, to tackle the randomness of LLMs (for creativity                          For the remaining cases, reasoning is repeated with a higher tem-
+by design), we consider averaging results from repeated executions.                       perature 𝑇 to encourage diversity, thus increasing the likelihood of
+Specifically, we introduce Rank of Ranks: (1) We run the integrated                       obtaining both correct and incorrect results. We then prompt the
+reasoning step 𝑁 times; (2) For each run, we rank the devices by                          LLM using zero-shot chain-of-thought (CoT) to generate interme-
+failure scores; (3) We calculate the average rank of each device                          diate reasoning steps along with the final scores.
+across 𝑁 trials. Then, the highest-ranked device by average ranks is                      Reflection. We build an LLM agent (Agent R) to analyze those di-
+considered the error device. This approach smooths out the random                         verse reasoning trials and extract useful knowledge for root causing.
+results output by the LLM while mitigating inaccuracy in absolute                         By contrasting correct and incorrect trials, R identifies key factors
+scoring. For example, in three trials, the failure scores for two de-                     influencing the results and proposes actionable knowledge that can
+vices are {0.6, 0.3}, {0.5, 0.4}, and {0.2, 0.7}, respectively. The outlier in            effectively triggers (or avoid) such factors leading to correct (or
+the third output may result from LLM’s randomness. We can easily                          incorrect) trials.
+tell that the first device is more suspicious. However, if we simply
+                                                                                          Knowledge consolidation. To ensure coherence, the knowledge
+average their failure scores, the worse-performing one will be the
+                                                                                          extracted from all incidents is summarized by a different LLM agent
+second device, while the results of Rank of Ranks will stay with our
+                                                                                          (Agent C). C counts the frequency of similar knowledge, and ranks
+intuition. 𝑁 is configured empirically, and we set it to 3. We show
+                                                                                          them accordingly. We retain the six most frequently occurring
+in §6.4 that increasing 𝑁 beyond 3 yields diminishing performance
+                                                                                          pieces of knowledge, as these are more likely to have broad appli-
+improvements. Unless the model fundamentally misinterprets a
+                                                                                          cability across various incidents.
+case, repeated reasoning converges eventually.
+                                                                                          Prompt augmentation. Lastly, we integrate the consolidated
+4.3     Continuous Prompt Updating                                                        knowledge into the task prompt to improve reasoning performance.
+As our networks and investigation procedures evolve rapidly, BiAn                         A buffer array stores knowledge from previous iterations. Newly ex-
+is designed to adapt. For alert summary and anomaly analysis, our                         tracted knowledge is added and merged with prior knowledge, with
+modular design allows for flexible addition of new monitors or                            similar pieces combined and their frequencies updated. Another
+Towards LLM-Based Failure Localization in Production-Scale Networks                                                  SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal
+
+
+LLM uses the old prompt and the knowledge buffer to generate a
+
+
+
+
+                                                                                                                                      Satisfaction score
+                                                                                                    500                                                     2
+                                                                                                             Human
+“refined prompt”. This ensures controlled adjustments and produces                                  400      RCA                                           1.5
+
+
+
+
+                                                                                          Time(s)
+logically consistent prompts. The new prompt resembles the origi-                                   300
+                                                                                                             BIAN
+nal prompt structure, appended with newly learned knowledge.                                                                                                1
+                                                                                                    200
+   We perform prompt updates every few months, aligned with                                                                                                0.5
+                                                                                                    100
+major hardware and software upgrades, to ensure that the reasoning
+                                                                                                                                                            0
+strategies evolve accordingly.                                                                        0
+                                                                                                     Low Medium High             Apr Jun Aug Oct Dec
+4.4     System Optimizations                                                                (a) TTR of solo and assisted in- (b) Operators’ satisfaction with
+                                                                                            cident investigations.           BiAn’s explanations.
+We introduce some optimizations for practical consideration.
+                                                                                                    Figure 8: Comparison of time and satisfaction scores.
+Fine-tuning. Typically, smaller, more specialized models run faster.
+We fine-tune smaller models with domain-specific information for
+                                                                                          and align incident practices. In addition to day-to-day incident
+simpler tasks, including monitor alert summary and single-device
+                                                                                          response, the team is also actively involved in designing, developing,
+anomaly analysis in Pipeline 1, rather than relying on large, general-
+                                                                                          and continuously improving the incident management workflow.
+purpose models. For the alert summary step, we randomly generate
+alerts based on the value (numerical or categorical) distributions                        5.1             Tests during Deployment
+of our real-world data.3 Since manually labeling synthetic data                           We continuously examine the effectiveness of BiAn and collect
+is prohibitively labor-intensive, we use GPT-4 to produce ground                          feedback from our operators during deployment.
+truth, as it was the most powerful general-purpose model available
+                                                                                          A/B tests. To demonstrate the operational value provided by BiAn,
+at the time. For the anomaly analysis step, we randomly combine
+                                                                                          we compare incident investigations performed by operators with
+synthetic alert summaries as inputs, and again, obtain outputs with
+                                                                                          BiAn versus those done fully manually. We also add a comparison
+GPT-4. We develop rule-based algorithms to verify the correctness
+                                                                                          with a variant of RCACopilot [16] which only outputs coarser-
+of the ground truth. A subset of data is further verified through
+                                                                                          grained root cause categories of incidents (see discussion in §2.3).
+small-scale fidelity tests with operators. Then, the validated data are
+                                                                                          Over the past ten months, while there are on-call operators ready
+used to train smaller models for each reasoning task. We provide
+                                                                                          for any escalated incidents, we have specially asked them to set
+more fine-tuning insights in Appendix C.
+                                                                                          up two shadow operator roles to perform the root causing and
+Early stop. There are cases where the error device is relatively                          failure localization tasks with BiAn and RCACopilot, respectively.
+obvious, so BiAn only proceeds with further reasoning when it has                         Since it is impractical for a single operator to perform the task with
+insufficient confidence. We calculate entropy of the failure scores                       and without assistance simultaneously on the same incident, we
+from the first stage to determine the confidence. If the entropy is                       assigned operators of comparable expertise to each approach at best
+below a threshold, BiAn stops earlier and directly outputs the de-                        effort to ensure fairness.4 We record the time-to-root-causing (TTR),
+vice rank. Otherwise, higher entropy indicates greater uncertainty,                       defined by our operators as the duration between investigation
+which triggers the second stage involving more information. This                          initiation and the identification of the root cause and error device.
+strategy not only saves compute resources for easy cases, but also                        TTR complements the renowned metric, time-to-mitigation (TTM),
+reduces average response time.                                                            by isolating the investigation phase. Typically, once the root cause
+Parallel execution. BiAn executes all agents within the same step                         is pinpointed, it takes them a relatively fixed duration (around
+concurrently to maximize efficiency, as there are no interdepen-                          2 minutes) to proceed to mitigation tools and act. We categorize
+dencies among them. For instance, the alert summary agents and                            the incidents into high-, medium-, and low-risk, based on factors
+anomaly analysis agents in Pipeline 1 run in parallel. In the second                      such as incident scale (i.e., number of devices affected), recovery
+stage, the multiple runs required for calculating Rank of Ranks are                       difficulty, and impact on SLAs. Figure 8a plots the TTR results across
+also performed simultaneously once data from all three pipelines                          risk levels. BiAn reduces TTR by 20.5% on average, with a notable
+are ready.                                                                                55.2% reduction for high-risk incidents since LLM inference time
+5     Real-World Deployment                                                               does not inflate with the risk level. While RCACopilot provides
+                                                                                          root cause categories, the operators still need to revisit monitoring
+BiAn has been deployed in Alibaba Cloud’s global network infras-
+                                                                                          data to validate predictions and pinpoint error devices as the output
+tructure for ten months. It has successfully helped operators find
+                                                                                          does not explain the reasoning (e.g., which device is the root cause,
+root causes and corresponding error devices more efficiently. This
+                                                                                          how it becomes the root cause). This process becomes increasingly
+section evaluates BiAn’s effectiveness through A/B testing and
+                                                                                          challenging with greater incident complexity, resulting in larger
+explainability analysis (§5.1), presents three real cases to show in
+                                                                                          TTR differences at higher risk levels.
+detail how BiAn assists our on-call operators in identifying error
+devices (§5.2), and shares broader operational insights gained from                       Explainability. As an assistant to operators, BiAn must provide
+deploying BiAn (§5.3).                                                                    clear and useful explanations for its outputs to gain their trust and
+   Our NOC team consists of tens of engineers with varying levels                         provide insights into its reasoning. We asked the operators to review
+of expertise. They become on-call operators at a rolling basis and                        the explanations provided for the incidents during post-incident
+hold regular post-incident review meetings to share experiences                           reviews. We set a scoring scale of 0 (not helpful), 1 (somewhat
+3 Unlike §4.3, data augmentation is feasible here because these tasks are simpler, cap-   4 All operators are qualified for on-call duty and take turns working with both systems.
+ turing key information for logs and determining the existence of anomalies, rather         However, we acknowledge that absolute fairness is hard to achieve and individual
+ than providing detailed explanations for device faults.                                    variability may still introduce minor noise.
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                               Chenxu Wang, Xumiao Zhang et al.
+
+
+helpful), and 2 (very helpful). To minimize bias, we have requested       determined 𝐴1 as the error device, due to disconnection. Upon re-
+them to provide feedback strictly and independently, and assured          viewing BiAn’s output and checking monitoring data, the operators
+that negative ratings were equally valuable. The average scores           ruled out the other devices. The TTR was 1.5 minutes.
+for high-risk incidents, calculated every 15 days, are shown in
+                                                                          5.3    Operational Experience
+Figure 8b. Encouragingly, the feedback predominantly rated the
+explanations as 1 or 2, with only a few as 0. While it may seem           Selection of candidate devices. In our design (§3), a fixed number
+surprising that unhelpful explanations are rare, this reflects the goal   of six candidate devices are selected by the upstream monitoring
+of BiAn: to assist human-led investigations. Even in cases where          system based on the number of associated alerts, which are then
+the top-1 device is incorrect, the explanations often highlight useful    fed into BiAn. We have experimented with different numbers and
+context or intermediate reasoning, which supports the operator’s          the choice of “6” strikes an effective balance between processing
+thinking process. As a result, operators may benefit from BiAn’s          overhead and coverage. It already makes sure the error device is
+output more or less and tend not to rate it as completely unhelpful.      included over 98% of the time, but not always. We have been actively
+The fluctuation of scores can be attributed to operators raising their    refining our pre-selection technique: We are developing a dynamic
+expectations as we iteratively improve BiAn over time.                    selection mechanism that considers the top suspicious device(s) in
+                                                                          various monitoring tools and narrows down the selection to around
+5.2    Case Study                                                         six devices. Since different individual tools often focus on specific
+We discuss three representative incidents to showcase how our             aspects of network behavior, their top outputs—though not always
+approach effectively addresses difficult incidents in practice, partic-   directly relevant—can offer valuable complementary perspectives.
+ularly how topology and timeline information helps. For confiden-         We have since seen measurable improvements in coverage (to 99%!).
+tiality, we use letters 𝐴−𝐶 to represent network devices at different     Iterative design process. BiAn did not take its current form
+levels, with 𝐴 being the upper stream. Devices 𝐴1 and 𝐴2 are on           overnight. It has gone through many rounds of iteration and opti-
+the same level.                                                           mization, driven by continuous testing and feedback from operators,
+Incident 1. We revisit the example introduced in §2.2. It occurred        before and during deployment. This process, however, comes with
+before the deployment of BiAn, so we replay the incident and              challenges. For example, our company imposes retention periods
+walk through how BiAn resolves it. Initially, five different alerts       for operational data unless explicitly extracted. The three-pipeline
+were triggered on 𝐵2 and four on its peer 𝐵3. Other neighbors             design (§4.2) was not featured in early versions of BiAn. When we
+(e.g., 𝐴𝑖 and 𝐶𝑖) were affected at varying degrees. Upon feeding the      came up with the integration of topology and timeline information,
+alerts, BiAn outputs 𝐵2 as the most suspicious device with four           we realized that it was not retained in earlier logs, forcing us to
+anomalies found, and 𝐵3 as the second, having three anomalies.            delay the improvement until sufficient new data had accumulated.
+BiAn successfully detects all anomalies and locates the error device      Besides, some data required extra preprocessing to meet the design
+in 28 seconds. In contrast, operators—despite having access to the        requirements. In general, we find that adapting datasets to support
+same data—struggled to pinpoint the exact alerts all at once and          new features is often a bottleneck in evolving the design, as it incurs
+locate the root cause immediately. After considerable analysis, they      non-trivial overhead due to format mismatches or missing context.
+eventually suspected 𝐵2 or 𝐵3 might have failed. They confirmed           As a result, the full design and development cycle of BiAn extended
+𝐵2 as the error device and completed the isolation in 22 minutes.         well beyond the 10-month deployment duration that we claimed.
+BiAn could have significantly reduced the TTR.                            Onboarding operators to BiAn. Although we collaborate closely
+Incident 2. This case aims to highlight how the integration of            with operators in building BiAn, it is a different yet important job to
+topology helps. In a sub-network of our WAN, 𝐵1 is connected to 𝐴1        teach them to use it efficiently. To facilitate a seamless transition, we
+and 𝐴2, with 𝐴2 also connected to 𝐵2. After Stage 1, BiAn assigned        integrated BiAn into the NOC’s on-call platform. The user interface
+equal failure scores to 𝐴1 and 𝐴2 due to comparable anomalies,            and output format (ranked devices and explanations) align with
+both having traffic drop and flapping; other devices have far fewer       the system that they are familiar with. Newly onboarded operators
+anomalies. However, in Stage 2, the topology pipeline revealed that       have reported a comfortable experience with BiAn, with most
+𝐴2 is directly connected to 𝐵1 as a parent node. As a result, BiAn        requiring minimal training to get started. We share more details on
+flagged 𝐴2 as the error device with a much higher score. The root         our interaction with operators in Appendix D.
+cause was a line card failure in 𝐴2. When this incident occurred, on-     6     Performance Evaluation
+call operators were notified. With BiAn, they conducted additional        We conduct a series of experiments to understand the performance
+measurements for 𝐴2 and confirmed it was indeed faulty. Thanks            of BiAn, corresponding to the technical challenges mentioned in
+to BiAn, the TTR was only 3 minutes.                                      §2.4. We first demonstrate that BiAn can accurately locate error de-
+Incident 3. Accurate localization can sometimes be particularly           vices in various scenarios (§6.1). Next, we measure system latency
+challenging without timeline data. In an incident, three devices were     to show that BiAn enables fast investigation (§6.2). We conduct
+diagnosed with one or more anomalies: 𝐴1 experienced disconnec-           ablation studies to evaluate how each component contributes to the
+tion and network changes; 𝐴2 and 𝐵1 showed traffic drop. Both             overall performance (§6.3) and show the benefit of the Rank of Ranks
+disconnection and traffic drop are classified as priority-1 anomalies,    in reducing output randomness (§6.4). We run microbenchmarks to
+so BiAn initially assigned similar scores to all of them, making          examine the impact of fine-tuning on monitor alert summary and
+localization difficult. However, the timeline provides important con-     single-device anomaly analysis in Pipeline 1, as well as the effective-
+text: multiple alerts were reported for 𝐴1 and 𝐴2, while 𝐴1’s alerts      ness of continuous prompt updating (§6.5). Then, we discuss the
+occurred earlier. This greatly increased 𝐴1’s suspicion. BiAn thus        affordability of deploying BiAn in terms of training and inference
+Towards LLM-Based Failure Localization in Production-Scale Networks                                                   SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal
+
+
+         100                             Hot Device                  100                            Hot Device              100        Hot Device
+                                              BIAN                                                       BIAN                          BIAN
+Accuracy (%)
+
+
+
+
+                                                            Accuracy (%)
+
+
+
+
+                                                                                                                   Accuracy (%)
+               90                                                          90                                                     90
+
+               80                                                          80                                                     80
+
+               70                                                          70                                                     70
+
+               60                                                          60                                                     60
+
+               50                                                          50                                                     50
+                       Low      Medium       High                               <=1 min   1-5 min      >5 min                          Port    Card   Device Network
+                     Figure 9: Localization accuracy under different incident categorizations (risk level, difficulty, incident type).
+
+costs (§6.6). Finally, we replace the default model, Qwen [10], with                          extraction of key information. The accuracy of Hot Device drops
+other top-performing LLMs and evaluate (§6.7).                                                more sharply. In the middle, the incidents are categorized by resolu-
+Experiment setup. We install BiAn on a server equipped with                                   tion time (i.e., time-to-root-causing) calculated during post-incident
+an Intel Xeon Platinum 8269CY CPU clocked at 2.50 GHz, 32 GB                                  reviews. Shorter times indicate that the cases are easier to address.
+RAM, and 1 TB SSD for both online deployment and performance                                  As shown, easy cases (𝑡 ≤ 1 𝑚𝑖𝑛) have the highest accuracy of 95.7%
+evaluation purposes. We select 357 non-trivial cases from real inci-                          and medium cases (1 <𝑡 ≤ 5 𝑚𝑖𝑛) approach 92.9%. For harder cases
+dents that occurred in our network infrastructure over the past 17                            (𝑡 > 5 𝑚𝑖𝑛), accuracy goes down, likely due to their complexity,
+months5 for evaluation.                                                                       which also makes them considerably time-consuming for human
+Models. For performance evaluation, we use Qwen2.5 in BiAn,                                   operators. Despite this, BiAn’s fast resolution capability (discussed
+with the fine-tuned Qwen2.5-7B-Instruct handling the first two                                next in §6.2) ensures that even if top-1 is not the actual error device,
+steps of Pipeline 1 and Qwen2.5-72B-Instruct for all other tasks.                             the trial-and-error phase (note, in most cases, mitigation solutions
+For real-world deployment (§5), BiAn always leverages the latest                              applied to wrong targets are still tolerable) is still shorter compared
+Qwen models available at the time.                                                            to manually inspecting extensive logs and aimlessly looking for
+                                                                                              the error device. Hot Device fails to report the actual error devices
+6.1                 Accuracy                                                                  in all hard cases. On the right, we categorize failures based on
+Accuracy is defined as whether the system picks the actual error                              their physical root cause types: port, line card, device, and network
+device as top-1 (see more details in Appendix E). We compare                                  disconnection. BiAn performs best in resolving line card-related
+BiAn with our baseline, Hot Device, one of our in-use automated                               failures. This is because such failures typically affect only the host-
+failure localization tools. A hot device is the device having the most                        ing device, which means its neighboring devices are less affected
+associated alerts. Similar to 007 [7] which focuses on pinpointing                            and thus may have fewer anomalies. Other error types receive
+problems in TCP flows, this is a “democratic” approach that assumes                           comparable results.
+the error device, being the source of the incident, exhibits various                              While we have compared BiAn with Hot Device which is adapted
+anomalies while its neighboring devices only show partial or less                             from 007 [7], we emphasize that BiAn serves a role different from
+severe symptoms. Over 357 cases, BiAn achieves 95.5% accuracy                                 that of existing failure localization tools in the IM workflow (§2.1).
+averaged over 10 runs, outperforming the baseline’s 86.3%. When                               It is not intended to replace them, but rather to complement by
+Hot Device cannot tell the differences between several top devices                            assisting operators when self-healing fails.
+and produces tied top-1s, its accuracy drops to 70.5%, whereas
+BiAn still maintains high accuracy at 97.1%, highlighting BiAn’s
+                                                                                              6.2     Latency
+advantage of comprehensively analyzing diverse alerts.                                        BiAn delivers real-time assistance in root causing and failure local-
+   We also consider top-2 and top-3 accuracies, where the error                               ization, which can greatly reduce the total time required for inves-
+device falls into the top 2 or 3 most suspicious devices. The results                         tigation and mitigation. We break down the latency of each system
+are 98.6% and 99.3%, respectively (Hot Device yields 88.9% and 93.0%).                        component in Figure 10, together with the end-to-end latency. Over-
+These results are encouraging and already satisfy our operators                               all, the entire reasoning process completes within 30 seconds. When
+(§5.1), as (1) explanations from BiAn can significantly accelerate the                        an incident occurs, the automated system notifies on-call opera-
+investigation even if the top-1 device is incorrect, and (2) operators                        tors to start investigation and loads relevant information, which
+often still review several top-ranked devices for validation before                           typically takes a minute. This means that BiAn’s output is ready
+making final decisions.                                                                       by the time operators get online. Looking at the breakdown, the
+   We further group the incidents in different ways and present                               reasoning task of Stage 2 takes relatively longer than other com-
+the results of BiAn and Hot Device in Figure 9. BiAn always wins.                             ponents because it needs to incorporate the analysis results from
+Firstly, on the left, we categorize the incidents into three risk levels                      all devices for generating the final output. Ideally, the end-to-end
+(see §5.1). We can find that the accuracy remains similar between the                         latency matches the sum of individual component latencies as the
+first two groups, indicating that BiAn is relatively equally helpful                          workflow is designed for concurrent execution of agents within the
+to incidents at low and medium risk levels. For high-risk incidents,                          same step. However, factors such as compute resources for LLM
+accuracy drops below 90%. This decline is due to the high number                              inference can affect the latency. With our evaluation setup, the
+of concurrent incidents, which increases noise and complicates the                            end-to-end latency is only 15% greater than the sum, thanks to our
+5We have made every effort to gather more incidents while ensuring data quality. Each
+                                                                                              high degree of parallelism.
+  of the selected cases has a ground truth error device, which has been discussed and             Figure 11 shows the latency reduction for alert summary and
+  confirmed by operators during post-incident reviews.                                        anomaly analysis achieved by applying fine-tuned smaller models.
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                                                                          Chenxu Wang, Xumiao Zhang et al.
+
+
+               30                                                30                                                             10                                       10
+                                                                                             Stage2
+               25                                                25                          Stage1-Step3                           8                                        8
+                                                                                             Stage1-Step2
+Time (s)
+
+
+
+
+                                                      Time (s)
+
+
+
+
+                                                                                                                         Time (s)
+
+
+
+
+                                                                                                                                                                  Time (s)
+               20                                                20                          Stage1-Step1                           6                                        6
+               15                                                15
+                                                                                                                                    4                                        4
+               10                                                10
+                5                                                 5                                                                 2                                        2
+                0   Stage1 Stage1 Stage1 Stage2                   0     Actual Theoretical                                          0    Default   Finetune                  0    Default   Finetune
+                    Step1 Step2 Step3                                 End-to-end  Sum                                               Monitor Alert Summary               Device Anomaly Analysis
+                              Figure 10: End-to-end latency breakdown.                                                        Figure 11: Latency for fine-tuned components.
+         100                                                                                           100
+                                                                                                                  Top3
+                                                                                                                  Top2
+Accuracy (%)
+
+
+
+
+                                                                                             Accuracy (%)
+               95                                                                                                                                             B                                        C
+                                                                                                                  Top1
+                                                                                                            95     all cases
+               90                                                                                                                                    3/5 cases
+                                                                                                                                                                                            1/3 of all
+               85                                                                                           90                                                                              cases use
+                                                                                                                                                                                            early stop
+                                                                                                             A
+               80
+                    Stage1   +Top-p   +Pipe.2 +Top-p +Top-p +Top-p       Hot                                                        10              14                           18              22
+                                      +Pipe.3 +Pipe.2 +Pipe.3 +Pipe.2,3 Device                                                                       Time (s)
+                     Figure 12: Accuracy at different design phases.                         Figure 13: Performance trade-off in the early stop mechanism.
+
+We can observe significant savings. Together with the results in                                            6.4     Result Stability
+§6.5, we aim to demonstrate that fine-tuning smaller models on less                                         We introduced Rank of Ranks (§4.2) to mitigate randomness in the
+complex tasks with domain-specific knowledge can reduce resource                                            LLM’s output. We compare results from single-run final scoring
+usage without compromising performance—in fact, improving ac-                                               (Stage 2) versus running it three and five times, then calculating the
+curacy in our case.                                                                                         average ranks to determine the error device. As shown in Figure 14,
+6.3                 Ablation Study                                                                          while average accuracy remains comparable across all settings,
+                                                                                                            the Rank of Ranks approach noticeably reduces the variance in
+We next evaluate the contributions of different components.                                                 accuracy. Increasing the number of rounds from 3 to 5 does not bring
+Progressive design. We progressively add various reasoning steps                                            significant difference. Note that this design was inspired by the self-
+to the original SOP-based pipeline (Pipeline 1). Figure 12 presents                                         consistency technique [67] which proves to be simple yet effective
+the results for different design phases. Running only Pipeline 1                                            in deductive reasoning where conclusions can be deterministically
+achieves an accuracy of 87.2%, which already surpasses the perfor-                                          derived from observations. In our inductive failure localization task,
+mance of Hot Device. With the Top-p filter, a second run of Pipeline 1                                      however, results depend on analyzing noisy data, making accuracy
+on the top candidates increases accuracy by 5.9%. Further incorpo-                                          improvements less pronounced.
+rating the topology or the timeline pipelines brings the accuracy
+                                                                                                            6.5     Microbenchmarks
+to higher (4th and 5th bars). Finally, the accuracy reaches 95.5%
+with all components enabled (also see §6.1). Note, running the three                                        We conduct additional experiments on specific components.
+pipelines without the Top-p filter (3rd bar) results in lower accuracy                                      Monitor alert summary. An alert summary, if not empty, consists
+compared to the final version, because including data of all devices                                        of key elements such as type, start/end timestamps, alert digest,
+for all pipelines significantly inflates the input token count, which                                       and type-specific details. We manually check if the summaries
+dilute the model’s attention.                                                                               capture critical information in the digest. Results aggregated from
+                                                                                                            four representative alert types are plotted in Figure 15. Across all
+Early stop. After the first reasoning stage, BiAn uses the entropy
+                                                                                                            summaries regardless of whether the device is the error device, fine-
+of failure scores to determine whether to proceed to Stage 2 (§4.4).
+                                                                                                            tuned models achieve an average accuracy of 98.7%, significantly
+The entropy threshold affects the accuracy-latency trade-off. As
+                                                                                                            outperforming the default model. Such tasks, though simpler, may
+depicted in Figure 13, when the threshold is higher, more cases stop
+                                                                                                            need domain expertise for effective and accurate summarization.
+early, leading to lower latency but less satisfactory accuracy. At
+zero threshold, BiAn consider all cases uncertain and send them                                             Single-device anomaly analysis. The next step involves deter-
+to Stage 2, achieving the highest accuracy at the cost of increased                                         mining if a device exhibits a specific anomaly. Figure 15 (right)
+latency. Notably, these curves illustrate a convex relationship: early                                      shows that our fine-tuned models achieve 98.6% accuracy, beating
+adjustments yield substantial accuracy gains with minimal time                                              the default model by over 6%.
+investment (dashed line 𝐴𝐶 represents the accuracy gain per unit                                            Prompt updating. We evaluate the prompt updating algorithm
+time). With an appropriate threshold, we can intercept simpler                                              using five-fold cross-validation, splitting our incident dataset into
+cases at Stage 1 to save time, while reserving Stage 2 for more                                             80% training and 20% testing. We conduct multiple iterations of
+challenging cases to achieve accurate localization. We consider                                             the algorithm and measure accuracy after each iteration, averaging
+point 𝐵 as an optimal trade-off and use this threshold (0.75) in                                            the results over five runs. After three iterations, training accuracy
+deployment. This reduces the overall processing time to 70.0% with                                          increases from 88.7% to 90.0%, and test accuracy rises from 81.7%
+only a 0.5% accuracy loss compared to always running Stage 2.                                               to 85.9%. The marginal gain is largely due to the high baseline
+Towards LLM-Based Failure Localization in Production-Scale Networks                                                                SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal
+
+
+          100                                     100                                              100                                                    1
+                                                                         Qwen                                    Training        Testing
+                                                                                                                                                         0.8
+
+
+
+
+                                                                                         Accuracy (%)
+                                                                     Finetuned                          80
+
+
+
+
+                                        Accuracy (%)
+Accuracy (%)
+
+
+
+
+               95                                      95
+                                                                                                        60                                               0.6
+
+
+
+
+                                                                                                                                                   CDF
+               90                                      90
+                                                                                                        40                                               0.4
+                                                                                                                                                                       BIAN-Stage 1
+               85                                      85                                               20                                               0.2           BIAN
+                                                                                                         0                                                0 0 0.1 0.2 0.3 0.4 0.5 0.6
+               80                                      80                                                        0          1     2         3
+                       1     3     5                         Step1               Step2                               Number of Iterations                           Cost ($)
+  Figure 14: Impact of Figure 15: Benefits of fine- Figure 16: Accuracy with number of Figure 17: Training and in-
+  Rank of Ranks rounds. tuning on Steps 1 and 2.    iterations in prompt updating.     ference costs.
+
+                       Table 1: Performance of different models.                                             7       Lessons and Discussion
+                      Model Name        Size                Top 1    Top 2   Top 3                           We share our lessons learned in designing and deploying BiAn, and
+                    Qwen2.5              72B                 95.5     98.6    99.3                           discuss some open questions.
+                    Llama-3.1           405B                 95.7     98.7    99.3
+                    GPT-4o                -                  95.2     98.1    99.3                           API latency fluctuation. BiAn relies on Qwen’s online services for
+                    Claude-3.5-Sonnet     -                  93.9     97.4    98.5                           inference. It issues an API call for each reasoning task. As incidents
+                    Gemini-1.5-Pro        -                  93.2     97.9    98.7                           can happen at any time, BiAn is triggered at different times. We
+                                                                                                             have noticed variations in end-to-end latency. We run the inference
+                                                                                                             tasks at different times over 24 hours (details in Appendix F) and find
+performance, as over 90% of incidents already achieve 100% accu-
+                                                                                                             that, average latency remains stable throughout the day (around
+racy. We exclude them and repeat the experiment whose results are
+                                                                                                             5 seconds) but individual calls can experience significant fluctua-
+presented in Figure 16. After three iterations, accuracy improves
+                                                                                                             tions (up to 16 seconds). This can impact the latency-sensitive tasks.
+from 54.0% to 62.0% for the training set, and from 36.7% to 50.0% for
+                                                                                                             Similar issues are also observed in other LLM services.
+testing. Beyond that, excessive prompt length hinders LLM’s com-
+prehension, causing performance degradation as the LLM begins                                                Explainability and trust. BiAn provides detailed explanations
+to ignore most of the augmented instructions.                                                                along with failure scores, for two main reasons: (1) they build op-
+6.6                 Training and Inference Costs                                                             erators’ trust, especially during early deployment; and (2) they
+                                                                                                             facilitate feedback that helps refine prompts, and even framework
+The primary costs of deploying BiAn in our network infrastructure                                            design. Experiments show that accuracy is not affected by whether
+come from LLM usage: (1) fine-tuning specialized LLMs for alert                                              we ask the LLM agent to provide explanations, but including ex-
+summary and device anomaly analysis, and (2) online inference                                                planations reduces score entropy (e.g., {0.5, 0.3, 0.2}→{0.7, 0.2, 0.1}),
+for all LLM agents in BiAn during live investigations. For fine-                                             indicating greater confidence. Moreover, it is hard to know in ad-
+tuning, we record the actual costs incurred by our training jobs,                                            vance whether correct rankings come with wrong explanations,
+which is $121.63 on average. For inference, we calculate the cost                                            or whether useful explanations are hidden by incorrect rankings.
+for each incident based on Qwen’s input/output token pricing.                                                Future work can explore how to validate the consistency between
+Input tokens include both prompts and upstream data from the                                                 scores and explanations.
+monitors or the previous step in BiAn. Figure 17 shows the CDF
+of per-incident costs for two settings: running only the SOP-based                                           Prompt engineering. We have spent considerable effort on im-
+Pipeline 1 and running the full BiAn. The average cost is only $0.17                                         proving the LLM prompts in BiAn and gained some insights. First,
+and $0.18, respectively, demonstrating BiAn’s cost efficiency at                                             managing prompt length is crucial. We have observed a decline
+scale. We note that, Pipeline 1 alone already beats Hot Device in                                            in performance as prompt length increases, calling for precise in-
+accuracy, and an additional $0.01 per incident brings further gains                                          structions to minimize distractions from less important information.
+(see §6.1). Such improvements are meaningful in large-scale cloud                                            Similar challenges arise in prompt updating (§4.3), where prompt
+environments, where better incident management translates into                                               length increases with iterations. The performance decline due to
+significant savings in terms of service availability and quality.                                            growing prompts will eventually outweigh the benefits brought by
+                                                                                                             augmented knowledge. This indicates a limitation of “training” LLM
+6.7                 Running with Other LLMs                                                                  prompts versus LLM parameters. Second, prompt obedience can be
+Since BiAn was originally designed for internal use, we initially                                            inconsistent. LLM agents sometimes fail to follow our instructions,
+deployed it with Qwen [10], our open-source language model series.                                           such as skipping analysis steps or producing overly verbose content.
+To validate the generalizability of our approach, we extend our                                              We need to carefully tune the prompts to clarify roles and align
+experiments to include several state-of-the-art LLMs. For fairness,                                          agent behavior with the intended tasks. On the other hand, we want
+we did not specially optimize prompts for different models. As                                               agents to explore different reasoning paths on complex cases (e.g.,
+summarized in Table 1, BiAn consistently achieves high top-1 to top-                                         devices with similar symptoms, multiple root causes). It has been
+3 accuracies on all models. The results suggest that our design is not                                       non-trivial to make the trade-off between control and flexibility.
+only effective with Qwen but also works well across other leading                                            We have applied various techniques, including few-shot prompting
+models. This cross-model evaluation highlights the robustness of                                             (in-context learning) [12, 71], chain-of-thought prompting [70], and
+our proposed framework.                                                                                      self-consistency [67].
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                                  Chenxu Wang, Xumiao Zhang et al.
+
+
+Multi-agent systems. Multi-agent orchestration [15, 29, 40, 73] is             IPTV/IP networks used by ISPs [6, 48, 76]. NetSonar [83] builds a
+another direction that deserves further study. In the early design             gray box tester for network tomography. NetPoirot [8] tells if bot-
+stage, we explored enabling LLM agents to freely plan analysis tasks,          tlenecks reside in the network. NetNORAD [38] and Pingmesh [22]
+including alert processing and device scoring. However, this setup             locate failures at a network level (e.g., spine, ToR switch). They can
+quickly ran into practical challenges: without clear task bound-               serve as monitoring data sources for operators and BiAn, for ex-
+aries and guidelines, the agents often entered loops of repeated               ample, by generating alerts or recommending orders of fixes. Some
+actions, failed to terminate properly, or accumulated excessive con-           works target data center network failures and need hardware sup-
+text, leading to performance degradation. Later, we transitioned to a          port [26, 42, 66]. INT [11] and provenance-based solutions [14, 75]
+structured, hierarchical framework with predefined roles, informed             are resource-intensive. Packet marking is intrusive and fields may
+by the thinking and handling processes of human operators. The                 not be available [55]. These are hard to be deployed in heteroge-
+roles are scoped and incorporate data from different dimensions                neous infrastructures like ours.
+(e.g., alerts, topologies, timelines). Despite the improvements in con-        Troubleshooting at upper layers. Efforts are also made in de-
+trollability, this static workflow has limited flexibility—except that         tecting software and service issues in cloud environments. Some
+we can define more roles (e.g., for new alert types) under the frame-          approaches identify root causes leveraging dependencies between
+work. In the future, to handle increasingly complex incidents as               entities [9, 17, 27, 34]. For example, Murphy [27] uses a Markov
+network infrastructure evolves, the agents need to have more adap-             Random Field to model dependencies for performance diagnosis.
+tive behaviors, such as retrying failed analysis, skipping irrelevant          These works primarily conduct analysis on performance metrics,
+steps, or dynamically invoking other agents. Designing multi-agent             whereas BiAn operates on textual alerts generated by monitor-
+systems [13] raises new challenges in prompt engineering, agent                ing and diagnosis systems. Others address purely application-layer
+coordination, and model tuning.                                                bugs unrelated to physical devices [43, 50, 57, 60, 68, 85], and thus
+Limitations. While BiAn has greatly improved incident investiga-               cannot assist physical network teams in locating device faults.
+tion, certain limitations remain: (1) BiAn falls short in multi-device         Utilizing LLMs in the network domain. Besides the works men-
+failures. It assumes a single error device per incident. Although              tioned earlier in §2.3, there are other attempts that apply LLMs
+rare, there are cases where multiple devices contribute equally. For           in systems and networking. In cloud software incident manage-
+instance, network updates involving configuration changes on two               ment, Roy et al. [56] evaluate the ReAct framework [78] in incident
+devices may result in errors on both. Nevertheless, the accompany-             analysis. Zhang et al. [86] use in-context learning to address chal-
+ing scores and explanations often reveal that the top two are closely          lenges in fine-tuning general-purpose LLMs. RCAgent [69] is an
+ranked, enabling operators to identify both as faulty, quickly. (2)            agent capable of tool use for analyzing cloud job anomalies. LM-
+BiAn relies on the effectiveness of upstream monitors. If monitors             PACE [84] estimates output confidence for black-box root causing
+generate invalid or ambiguous data that can hardly differentiate               from incident summaries. NetLLM [72] modifies LLM architectures
+responsibilities among devices, it may struggle to provide accurate            for network-specific applications. They have provided valuable
+results. Notably, this also challenges human operators, who often              insights for us in building BiAn.
+report uncertainty or need more time. BiAn shines at efficiently
+                                                                               9   Conclusion
+understanding and reasoning through large amounts of data. (3)
+BiAn does not yet support link-based incidents. It currently focuses           We present BiAn, a practical framework that leverages LLMs to
+on device-based incidents which accounts for the majority of cases.            improve root cause analysis and failure localization in network in-
+Link-based incidents follow different investigation processes and              cident management. By decoupling the complex reasoning process
+SOPs. We are extending BiAn to handle both device- and link-based              across vast volumes of monitoring data, BiAn—through its hier-
+incidents effectively.                                                         archical, multi-pipeline design and other system enhancements—
+                                                                               significantly boosts the efficiency of localization while maintaining
+8    Related Work                                                              explainability. Its successful deployment in Alibaba Cloud’s pro-
+                                                                               duction network demonstrates both the feasibility and impact of
+Network telemetry and measurements. Operators rely on mea-
+                                                                               applying LLM-based approaches in network operations at scale. We
+surements to assess network health. Numerous studies aim to
+                                                                               are actively working to further advance BiAn, and we hope our
+indicate fault-related information through flow-level or packet-
+                                                                               experience can spur more research in AI for networking.
+level data [24, 25, 35, 36, 51, 58, 59, 79, 82, 88, 90]. Some utilize
+such measurements for preliminary identification and routing of                Acknowledgments
+faults [8, 18, 19, 44, 45, 49]. While helpful in narrowing down a range        We acknowledge all teams within Alibaba Cloud that contributed
+of devices, they cannot pinpoint error devices. Other works opti-              to the success of BiAn, including the Network Automation, Net-
+mize telemetry systems themselves in terms of overhead, reliability,           work Operations, and Network Systems, to name a few. We thank
+and availability [4, 20, 21, 23, 30–32, 41, 46, 47, 54, 61, 77, 80, 87, 89],   our shepherd, Brighten Godfrey, and the anonymous reviewers
+without directly addressing failure localization. NetPilot [74], Cor-          for their insightful comments. This work was supported by the
+rOpt [91], and SWARM [52] optimize incident mitigation strategies              National Natural Science Foundation of China under Grant No.
+after failures are located.                                                    62325205, the Beijing Municipal Science and Technology Project
+Network failure localization. Various works target diagnosis                   No. Z241100004224023, the National Natural Science Fund for the
+and failure localization. Some use statistical techniques to locate            Excellent Young Scientists Fund Program (Overseas), and Alibaba
+link failures [28, 37], while others analyze packet drops [7, 53, 62].         Cloud through the Alibaba Research Intern Program. Ennan Zhai,
+Several studies propose rule-based troubleshooting systems for                 Chen Tian, and Guyue Liu are the corresponding authors.
+Towards LLM-Based Failure Localization in Production-Scale Networks                                                     SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal
+
+
+References                                                                                        Research. 61–74.
+                                                                                             [22] Chuanxiong Guo, Lihua Yuan, Dong Xiang, Yingnong Dang, Ray Huang, Dave
+ [1] 2023. IT outages cost companies up to $1M per hour: report. https://www.ciodive.             Maltz, Zhaoyi Liu, Vin Wang, Bin Pang, Hua Chen, et al. 2015. Pingmesh: A
+     com/news/IT-outage-cost-report-new-relic/696359/.                                            large-scale system for data center network latency measurement and analysis.
+ [2] 2024. Anthropic - Introducing Claude 3.5 Sonnet. https://www.anthropic.com/                  In Proceedings of the 2015 ACM Conference on Special Interest Group on Data
+     news/claude-3-5-sonnet.                                                                      Communication. 139–152.
+ [3] Josh Achiam, Steven Adler, Sandhini Agarwal, Lama Ahmad, Ilge Akkaya, Floren-           [23] Arpit Gupta, Rob Harrison, Marco Canini, Nick Feamster, Jennifer Rexford, and
+     cia Leoni Aleman, Diogo Almeida, Janko Altenschmidt, Sam Altman, Shyamal                     Walter Willinger. 2018. Sonata: Query-driven streaming network telemetry.
+     Anadkat, et al. 2023. Gpt-4 technical report. arXiv preprint arXiv:2303.08774                In Proceedings of the 2018 conference of the ACM special interest group on data
+     (2023).                                                                                      communication. 357–371.
+ [4] Anup Agarwal, Zaoxing Liu, and Srinivasan Seshan. 2022. { HeteroSketch } :              [24] Nikhil Handigol, Brandon Heller, Vimalkumar Jeyakumar, David Mazières, and
+     Coordinating network-wide monitoring in heterogeneous and dynamic networks.                  Nick McKeown. 2014. I know what your packet did last hop: Using packet
+     In 19th USENIX Symposium on Networked Systems Design and Implementation                      histories to troubleshoot networks. In 11th USENIX Symposium on Networked
+     (NSDI 22). 719–741.                                                                          Systems Design and Implementation (NSDI 14). 71–85.
+ [5] Toufique Ahmed, Supriyo Ghosh, Chetan Bansal, Thomas Zimmermann, Xuchao                 [25] Rob Harrison, Qizhe Cai, Arpit Gupta, and Jennifer Rexford. 2018. Network-wide
+     Zhang, and Saravan Rajmohan. 2023. Recommending root-cause and mitigation                    heavy hitter detection with commodity switches. In Proceedings of the Symposium
+     steps for cloud incidents using large language models. In 2023 IEEE/ACM 45th                 on SDN Research. 1–7.
+     International Conference on Software Engineering (ICSE). IEEE, 1737–1749.               [26] Vipul Harsh, Tong Meng, Kapil Agrawal, and Philip Brighten Godfrey. 2023.
+ [6] MAHIMKAR Ajay. 2008. Troubleshooting Chronic Conditions in Large IP Net-                     Flock: Accurate network fault localization at scale. Proceedings of the ACM on
+     works. ACM CoNEXT, December 2008, Madrid, Spain (2008).                                      Networking 1, CoNEXT1 (2023), 1–22.
+ [7] Behnaz Arzani, Selim Ciraci, Luiz Chamon, Yibo Zhu, Hongqiang Harry Liu, Jitu           [27] Vipul Harsh, Wenxuan Zhou, Sachin Ashok, Radhika Niranjan Mysore, Brighten
+     Padhye, Boon Thau Loo, and Geoff Outhred. 2018. 007: Democratically finding                  Godfrey, and Sujata Banerjee. 2023. Murphy: Performance diagnosis of distributed
+     the cause of packet drops. In 15th USENIX Symposium on Networked Systems                     cloud applications. In Proceedings of the ACM SIGCOMM 2023 Conference. 438–
+     Design and Implementation (NSDI 18). 419–435.                                                451.
+ [8] Behnaz Arzani, Selim Ciraci, Boon Thau Loo, Assaf Schuster, and Geoff Outhred.          [28] Herodotos Herodotou, Bolin Ding, Shobana Balakrishnan, Geoff Outhred, and
+     2016. Taking the blame game out of data centers operations with netpoirot. In                Percy Fitter. 2014. Scalable near real-time failure localization of data center
+     Proceedings of the 2016 ACM SIGCOMM Conference. 440–453.                                     networks. In Proceedings of the 20th ACM SIGKDD international conference on
+ [9] Paramvir Bahl, Ranveer Chandra, Albert Greenberg, Srikanth Kandula, David A                  Knowledge discovery and data mining. 1689–1698.
+     Maltz, and Ming Zhang. 2007. Towards highly reliable enterprise network ser-            [29] Sirui Hong, Mingchen Zhuge, Jonathan Chen, Xiawu Zheng, Yuheng Cheng,
+     vices via inference of multi-level dependencies. ACM SIGCOMM Computer                        Jinlin Wang, Ceyao Zhang, Zili Wang, Steven Ka Shing Yau, Zijuan Lin, Liyang
+     Communication Review 37, 4 (2007), 13–24.                                                    Zhou, Chenyu Ran, Lingfeng Xiao, Chenglin Wu, and Jürgen Schmidhuber. 2024.
+[10] Jinze Bai, Shuai Bai, Yunfei Chu, Zeyu Cui, Kai Dang, Xiaodong Deng, Yang Fan,               MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework. In
+     Wenbin Ge, Yu Han, Fei Huang, et al. 2023. Qwen technical report. arXiv preprint             The Twelfth International Conference on Learning Representations.
+     arXiv:2309.16609 (2023).                                                                [30] Qun Huang, Patrick PC Lee, and Yungang Bao. 2018. Sketchlearn: Relieving
+[11] Ran Ben Basat, Sivaramakrishnan Ramanathan, Yuliang Li, Gianni Antichi,                      user burdens in approximate measurement with automated statistical inference.
+     Minian Yu, and Michael Mitzenmacher. 2020. PINT: Probabilistic in-band network               In Proceedings of the 2018 Conference of the ACM Special Interest Group on Data
+     telemetry. In Proceedings of the Annual conference of the ACM Special Interest               Communication. 576–590.
+     Group on Data Communication on the applications, technologies, architectures, and       [31] Qun Huang, Siyuan Sheng, Xiang Chen, Yungang Bao, Rui Zhang, Yanwei Xu, and
+     protocols for computer communication. 662–680.                                               Gong Zhang. 2021. Toward { Nearly-Zero-Error } sketching via compressive sens-
+[12] Tom Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah, Jared D Kaplan,                       ing. In 18th USENIX Symposium on Networked Systems Design and Implementation
+     Prafulla Dhariwal, Arvind Neelakantan, Pranav Shyam, Girish Sastry, Amanda                   (NSDI 21). 1027–1044.
+     Askell, et al. 2020. Language models are few-shot learners. Advances in neural          [32] Qun Huang, Haifeng Sun, Patrick PC Lee, Wei Bai, Feng Zhu, and Yungang Bao.
+     information processing systems 33 (2020), 1877–1901.                                         2020. Omnimon: Re-architecting network telemetry with resource efficiency and
+[13] Mert Cemri, Melissa Z Pan, Shuyi Yang, Lakshya A Agrawal, Bhavya Chopra,                     full accuracy. In Proceedings of the Annual conference of the ACM Special Interest
+     Rishabh Tiwari, Kurt Keutzer, Aditya Parameswaran, Dan Klein, Kannan Ram-                    Group on Data Communication on the applications, technologies, architectures, and
+     chandran, et al. 2025. Why do multi-agent llm systems fail? arXiv preprint                   protocols for computer communication. 404–421.
+     arXiv:2503.13657 (2025).                                                                [33] Pengxiang Jin, Shenglin Zhang, Minghua Ma, Haozhe Li, Yu Kang, Liqun Li,
+[14] Ang Chen, Yang Wu, Andreas Haeberlen, Wenchao Zhou, and Boon Thau Loo.                       Yudong Liu, Bo Qiao, Chaoyun Zhang, Pu Zhao, et al. 2023. Assess and summarize:
+     2016. The good, the bad, and the differences: Better network diagnostics with                Improve outage understanding with large language models. In Proceedings of the
+     differential provenance. In Proceedings of the 2016 ACM SIGCOMM Conference.                  31st ACM Joint European Software Engineering Conference and Symposium on the
+     115–128.                                                                                     Foundations of Software Engineering. 1657–1668.
+[15] Weize Chen, Yusheng Su, Jingwei Zuo, Cheng Yang, Chenfei Yuan, Chen Qian,               [34] Srikanth Kandula, Ratul Mahajan, Patrick Verkaik, Sharad Agarwal, Jitendra
+     Chi-Min Chan, Yujia Qin, Yaxi Lu, Ruobing Xie, et al. 2023. Agentverse: Facilitat-           Padhye, and Paramvir Bahl. 2009. Detailed diagnosis in enterprise networks.
+     ing multi-agent collaboration and exploring emergent behaviors in agents. arXiv              In Proceedings of the ACM SIGCOMM 2009 conference on Data communication.
+     preprint arXiv:2308.10848 (2023).                                                            243–254.
+[16] Yinfang Chen, Huaibing Xie, Minghua Ma, Yu Kang, Xin Gao, Liu Shi, Yunjie Cao,          [35] Pravein Govindan Kannan, Nishant Budhdev, Raj Joshi, and Mun Choon Chan.
+     Xuedong Gao, Hao Fan, Ming Wen, et al. 2024. Automatic root cause analysis                   2021. Debugging transient faults in data centers using synchronized network-
+     via large language models for cloud incidents. In Proceedings of the Nineteenth              wide packet histories. In 18th USENIX Symposium on Networked Systems Design
+     European Conference on Computer Systems. 674–688.                                            and Implementation (NSDI 21). 253–268.
+[17] Yu Gan, Mingyu Liang, Sundar Dev, David Lo, and Christina Delimitrou. 2021.             [36] Ramana Rao Kompella, Jennifer Yates, Albert Greenberg, and Alex C Snoeren.
+     Sage: practical and scalable ML-driven performance debugging in microservices.               2007. Detection and localization of network black holes. In IEEE INFOCOM
+     In Proceedings of the 26th ACM International Conference on Architectural Support             2007-26th IEEE International Conference on Computer Communications. IEEE,
+     for Programming Languages and Operating Systems. 135–151.                                    2180–2188.
+[18] Jiaqi Gao, Nofel Yaseen, Robert MacDavid, Felipe Vieira Frujeri, Vincent Liu,           [37] Ramana Rao Kompella, Jennifer Yates, Albert Greenberg, and Alex C Snoeren.
+     Ricardo Bianchini, Ramaswamy Aditya, Xiaohang Wang, Henry Lee, David Maltz,                  2009. Fault localization via risk modeling. IEEE Transactions on Dependable and
+     et al. 2020. Scouts: Improving the diagnosis process through domain-customized               Secure Computing 7, 4 (2009), 396–409.
+     incident routing. In Proceedings of the Annual conference of the ACM Special Interest   [38] Petr Lapukhov and Aijay Adams. 2016. NetNORAD: Troubleshooting net-
+     Group on Data Communication on the applications, technologies, architectures, and            works via end-to-end probing. https://engineering.fb.com/2016/02/18/core-
+     protocols for computer communication. 253–269.                                               infra/netnorad-troubleshooting-networks-via-end-to-end-probing/.
+[19] Kaihui Gao, Chen Sun, Shuai Wang, Dan Li, Yu Zhou, Hongqiang Harry Liu,                 [39] Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin,
+     Lingjun Zhu, and Ming Zhang. 2022. Buffer-based end-to-end request event                     Naman Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel,
+     monitoring in the cloud. In 19th USENIX Symposium on Networked Systems Design                et al. 2020. Retrieval-augmented generation for knowledge-intensive nlp tasks.
+     and Implementation (NSDI 22). 829–843.                                                       Advances in Neural Information Processing Systems 33 (2020), 9459–9474.
+[20] Yilong Geng, Shiyu Liu, Zi Yin, Ashish Naik, Balaji Prabhakar, Mendel Rosenblum,        [40] Guohao Li, Hasan Hammoud, Hani Itani, Dmitrii Khizbullin, and Bernard
+     and Amin Vahdat. 2019. { SIMON } : A simple and scalable method for sensing,                 Ghanem. 2023. Camel: Communicative agents for" mind" exploration of large
+     inference and measurement in data center networks. In 16th USENIX Symposium                  language model society. Advances in Neural Information Processing Systems 36
+     on Networked Systems Design and Implementation (NSDI 19). 549–564.                           (2023), 51991–52008.
+[21] Mojgan Ghasemi, Theophilus Benson, and Jennifer Rexford. 2017. Dapper: Data             [41] Yuliang Li, Rui Miao, Changhoon Kim, and Minlan Yu. 2016. { FlowRadar } : A
+     plane performance diagnosis of tcp. In Proceedings of the Symposium on SDN                   better { NetFlow } for data centers. In 13th USENIX symposium on networked
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                                                       Chenxu Wang, Xumiao Zhang et al.
+
+
+     systems design and implementation (NSDI 16). 311–324.                               [63] Gemini Team, Rohan Anil, Sebastian Borgeaud, Yonghui Wu, Jean-Baptiste
+[42] Yuliang Li, Rui Miao, Changhoon Kim, and Minlan Yu. 2016. LossRadar: Fast                Alayrac, Jiahui Yu, Radu Soricut, Johan Schalkwyk, Andrew M Dai, Anja Hauth,
+     detection of lost packets in data center networks. In Proceedings of the 12th            et al. 2023. Gemini: a family of highly capable multimodal models. arXiv preprint
+     International on Conference on emerging Networking EXperiments and Technologies.         arXiv:2312.11805 (2023).
+     481–495.                                                                            [64] Hugo Touvron, Thibaut Lavril, Gautier Izacard, Xavier Martinet, Marie-Anne
+[43] Ze Li, Qian Cheng, Ken Hsieh, Yingnong Dang, Peng Huang, Pankaj Singh,                   Lachaux, Timothée Lacroix, Baptiste Rozière, Naman Goyal, Eric Hambro, Faisal
+     Xinsheng Yang, Qingwei Lin, Youjiang Wu, Sebastien Levy, et al. 2020. Gandalf:           Azhar, et al. 2023. Llama: Open and efficient foundation language models. arXiv
+     An intelligent, { End-To-End } analytics service for safe deployment in { Large-         preprint arXiv:2302.13971 (2023).
+     Scale } cloud infrastructure. In 17th USENIX Symposium on Networked Systems         [65] Haopei Wang, Anubhavnidhi Abhashkumar, Changyu Lin, Tianrong Zhang, Xi-
+     Design and Implementation (NSDI 20). 389–402.                                            aoming Gu, Ning Ma, Chang Wu, Songlin Liu, Wei Zhou, Yongbin Dong, et al. 2024.
+[44] Kefei Liu, Zhuo Jiang, Jiao Zhang, Shixian Guo, Xuan Zhang, Yangyang Bai,                { NetAssistant } : Dialogue Based Network Diagnosis in Data Center Networks. In
+     Yongbin Dong, Feng Luo, Zhang Zhang, Lei Wang, et al. 2024. R-Pingmesh: A                21st USENIX Symposium on Networked Systems Design and Implementation (NSDI
+     Service-Aware RoCE Network Monitoring and Diagnostic System. In Proceedings              24). 2011–2024.
+     of the ACM SIGCOMM 2024 Conference. 554–567.                                        [66] Weitao Wang, Xinyu Crystal Wu, Praveen Tammana, Ang Chen, and TS Eugene
+[45] Kefei Liu, Zhuo Jiang, Jiao Zhang, Haoran Wei, Xiaolong Zhong, Lizhuang Tan,             Ng. 2022. Closed-loop network performance monitoring and diagnosis with
+     Tian Pan, and Tao Huang. 2023. Hostping: Diagnosing intra-host network bot-              { SpiderMon } . In 19th USENIX Symposium on Networked Systems Design and
+     tlenecks in { RDMA } servers. In 20th USENIX Symposium on Networked Systems              Implementation (NSDI 22). 267–285.
+     Design and Implementation (NSDI 23). 15–29.                                         [67] Xuezhi Wang, Jason Wei, Dale Schuurmans, Quoc Le, Ed Chi, Sharan Narang,
+[46] Zaoxing Liu, Ran Ben-Basat, Gil Einziger, Yaron Kassner, Vladimir Braverman,             Aakanksha Chowdhery, and Denny Zhou. 2022. Self-consistency improves chain
+     Roy Friedman, and Vyas Sekar. 2019. Nitrosketch: Robust and general sketch-              of thought reasoning in language models. arXiv preprint arXiv:2203.11171 (2022).
+     based monitoring in software switches. In Proceedings of the ACM Special Interest   [68] Zhe Wang, Huanwu Hu, Linghe Kong, Xinlei Kang, Qiao Xiang, Jingxuan Li,
+     Group on Data Communication. 334–350.                                                    Yang Lu, Zhuo Song, Peihao Yang, Jiejian Wu, et al. 2024. Diagnosing Application-
+[47] Zaoxing Liu, Antonis Manousis, Gregory Vorsanger, Vyas Sekar, and Vladimir               network Anomalies for Millions of { IPs } in Production Clouds. In 2024 USENIX
+     Braverman. 2016. One sketch to rule them all: Rethinking network flow mon-               Annual Technical Conference (USENIX ATC 24). 885–899.
+     itoring with univmon. In Proceedings of the 2016 ACM SIGCOMM Conference.            [69] Zefan Wang, Zichuan Liu, Yingying Zhang, Aoxiao Zhong, Jihong Wang, Fengbin
+     101–114.                                                                                 Yin, Lunting Fan, Lingfei Wu, and Qingsong Wen. 2024. Rcagent: Cloud root cause
+[48] Ajay Anil Mahimkar, Zihui Ge, Aman Shaikh, Jia Wang, Jennifer Yates, Yin                 analysis by autonomous agents with tool-augmented large language models.
+     Zhang, and Qi Zhao. 2009. Towards automated performance diagnosis in a large             In Proceedings of the 33rd ACM International Conference on Information and
+     IPTV network. ACM SIGCOMM Computer Communication Review 39, 4 (2009),                    Knowledge Management. 4966–4974.
+     231–242.                                                                            [70] Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Fei Xia, Ed Chi,
+[49] Ajay Anil Mahimkar, Han Hee Song, Zihui Ge, Aman Shaikh, Jia Wang, Jennifer              Quoc V Le, Denny Zhou, et al. 2022. Chain-of-thought prompting elicits reasoning
+     Yates, Yin Zhang, and Joanne Emmons. 2010. Detecting the performance impact              in large language models. Advances in neural information processing systems 35
+     of upgrades in large operational networks. In Proceedings of the ACM SIGCOMM             (2022), 24824–24837.
+     2010 Conference. 303–314.                                                           [71] Jerry Wei, Jason Wei, Yi Tay, Dustin Tran, Albert Webson, Yifeng Lu, Xinyun
+[50] Sonu Mehta, Ranjita Bhagwan, Rahul Kumar, Chetan Bansal, Chandra Maddila,                Chen, Hanxiao Liu, Da Huang, Denny Zhou, et al. 2023. Larger language models
+     Balasubramanyan Ashok, Sumit Asthana, Christian Bird, and Aditya Kumar. 2020.            do in-context learning differently. arXiv preprint arXiv:2303.03846 (2023).
+     Rex: Preventing bugs and misconfiguration in large services using correlated        [72] Duo Wu, Xianda Wang, Yaqi Qiao, Zhi Wang, Junchen Jiang, Shuguang Cui, and
+     change analysis. In 17th USENIX Symposium on Networked Systems Design and                Fangxin Wang. 2024. NetLLM: Adapting Large Language Models for Networking.
+     Implementation (NSDI 20). 435–448.                                                       In Proceedings of the ACM SIGCOMM 2024 Conference. 661–678.
+[51] Masoud Moshref, Minlan Yu, Ramesh Govindan, and Amin Vahdat. 2016. Trumpet:         [73] Qingyun Wu, Gagan Bansal, Jieyu Zhang, Yiran Wu, Beibin Li, Erkang Zhu, Li
+     Timely and precise triggers in data centers. In Proceedings of the 2016 ACM              Jiang, Xiaoyun Zhang, Shaokun Zhang, Jiale Liu, et al. 2024. Autogen: Enabling
+     SIGCOMM Conference. 129–143.                                                             next-gen LLM applications via multi-agent conversations. In First Conference on
+[52] Pooria Namyar, Arvin Ghavidel, Daniel Crankshaw, Daniel S Berger, Kevin                  Language Modeling.
+     Hsieh, Srikanth Kandula, Ramesh Govindan, and Behnaz Arzani. 2025. Enhancing        [74] Xin Wu, Daniel Turner, Chao-Chih Chen, David A Maltz, Xiaowei Yang, Lihua
+     Network Failure Mitigation with { Performance-Aware } Ranking. In 22nd USENIX            Yuan, and Ming Zhang. 2012. NetPilot: Automating datacenter network failure
+     Symposium on Networked Systems Design and Implementation (NSDI 25). 335–357.             mitigation. In Proceedings of the ACM SIGCOMM 2012 conference on Applications,
+[53] Yanghua Peng, Ji Yang, Chuan Wu, Chuanxiong Guo, Chengchen Hu, and Zong-                 technologies, architectures, and protocols for computer communication. 419–430.
+     peng Li. 2017. { deTector } : a topology-aware monitoring system for data center    [75] Yang Wu, Ang Chen, and Linh Thi Xuan Phan. 2019. Zeno: Diagnosing per-
+     networks. In 2017 USENIX Annual Technical Conference (USENIX ATC 17). 55–68.             formance problems with temporal provenance. In 16th USENIX Symposium on
+[54] Tongqing Qiu, Zihui Ge, Dan Pei, Jia Wang, and Jun Xu. 2010. What happened               Networked Systems Design and Implementation (NSDI 19). 395–420.
+     in my network: mining network events from router syslogs. In Proceedings of the     [76] He Yan, Lee Breslau, Zihui Ge, Dan Massey, Dan Pei, and Jennifer Yates. 2010.
+     10th ACM SIGCOMM conference on Internet measurement. 472–484.                            G-rca: a generic root cause analysis platform for service quality management in
+[55] Arjun Roy, Hongyi Zeng, Jasmeet Bagga, and Alex C Snoeren. 2017. Passive                 large ip networks. In Proceedings of the 6th International COnference. 1–12.
+     realtime datacenter fault detection and localization. In 14th USENIX Symposium      [77] Tong Yang, Jie Jiang, Peng Liu, Qun Huang, Junzhi Gong, Yang Zhou, Rui Miao,
+     on Networked Systems Design and Implementation (NSDI 17). 595–612.                       Xiaoming Li, and Steve Uhlig. 2018. Elastic sketch: Adaptive and fast network-
+[56] Devjeet Roy, Xuchao Zhang, Rashi Bhave, Chetan Bansal, Pedro Las-Casas, Ro-              wide measurements. In Proceedings of the 2018 Conference of the ACM Special
+     drigo Fonseca, and Saravan Rajmohan. 2024. Exploring llm-based agents for                Interest Group on Data Communication. 561–575.
+     root cause analysis. In Companion Proceedings of the 32nd ACM International         [78] Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan,
+     Conference on the Foundations of Software Engineering. 208–219.                          and Yuan Cao. 2023. React: Synergizing reasoning and acting in language models.
+[57] Junxian Shen, Han Zhang, Yang Xiang, Xingang Shi, Xinrui Li, Yunxi Shen,                 In International Conference on Learning Representations (ICLR).
+     Zijian Zhang, Yongxiang Wu, Xia Yin, Jilong Wang, et al. 2023. Network-centric      [79] Minlan Yu, Albert Greenberg, Dave Maltz, Jennifer Rexford, Lihua Yuan, Srikanth
+     distributed tracing with deepflow: Troubleshooting your microservices in zero            Kandula, and Changhoon Kim. 2011. Profiling network performance for multi-
+     code. In Proceedings of the ACM SIGCOMM 2023 Conference. 420–437.                        tier data center applications. In 8th USENIX Symposium on Networked Systems
+[58] Vibhaalakshmi Sivaraman, Srinivas Narayana, Ori Rottenstreich, Shan Muthukr-             Design and Implementation (NSDI 11).
+     ishnan, and Jennifer Rexford. 2017. Heavy-hitter detection entirely in the data     [80] Minlan Yu, Lavanya Jose, and Rui Miao. 2013. Software { Defined } { Traffic }
+     plane. In Proceedings of the Symposium on SDN Research. 164–176.                         Measurement with { OpenSketch } . In 10th USENIX symposium on networked
+[59] Haifeng Sun, Jiaheng Li, Jintao He, Jie Gui, and Qun Huang. 2023. OmniWindow:            systems design and implementation (NSDI 13). 29–42.
+     A general and efficient window mechanism framework for network telemetry. In        [81] Zhaoyang Yu, Minghua Ma, Chaoyun Zhang, Si Qin, Yu Kang, Chetan Bansal,
+     Proceedings of the ACM SIGCOMM 2023 Conference. 867–880.                                 Saravan Rajmohan, Yingnong Dang, Changhua Pei, Dan Pei, et al. 2024. Moni-
+[60] Praveen Tammana, Rachit Agarwal, and Myungjin Lee. 2016. Simplifying dat-                torAssistant: Simplifying Cloud Service Monitoring via Large Language Models.
+     acenter network debugging with { PathDump } . In 12th USENIX Symposium on                In Companion Proceedings of the 32nd ACM International Conference on the Foun-
+     Operating Systems Design and Implementation (OSDI 16). 233–248.                          dations of Software Engineering. 38–49.
+[61] Praveen Tammana, Rachit Agarwal, and Myungjin Lee. 2018. Distributed network        [82] Hongyi Zeng, Peyman Kazemian, George Varghese, and Nick McKeown. 2012.
+     monitoring and debugging with { SwitchPointer } . In 15th USENIX Symposium on            Automatic test packet generation. In Proceedings of the 8th international conference
+     Networked Systems Design and Implementation (NSDI 18). 453–456.                          on Emerging networking experiments and technologies. 241–252.
+[62] Cheng Tan, Ze Jin, Chuanxiong Guo, Tianrong Zhang, Haitao Wu, Karl Deng,            [83] Hongyi Zeng, Ratul Mahajan, Nick McKeown, George Varghese, Lihua Yuan, and
+     Dongming Bi, and Dong Xiang. 2019. { NetBouncer } : Active device and link fail-         Ming Zhang. 2015. Measuring and Troubleshooting Large Operational Multipath
+     ure localization in data center networks. In 16th USENIX Symposium on Networked          Networks with Gray Box Testing. Technical Report MSR-TR-2015-55.
+     Systems Design and Implementation (NSDI 19). 599–614.
+Towards LLM-Based Failure Localization in Production-Scale Networks                                                         SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal
+
+
+[84] Dylan Zhang, Xuchao Zhang, Chetan Bansal, Pedro Las-Casas, Rodrigo Fonseca,                          Reasoning Stage 1 - Single-device Anomaly Analysis
+     and Saravan Rajmohan. 2024. LM-PACE: Confidence estimation by large language                  You are an experienced network operations engineer specializing in investigating
+     models for effective root causing of cloud incidents. In Companion Proceedings of             complex incidents in large-scale networks. Your task is to perform a comprehensive
+     the 32nd ACM International Conference on the Foundations of Software Engineering.             analysis of all relevant monitoring data summaries, and determine whether there is
+     388–398.                                                                                      an anomaly of XXX in the current device, step by step.
+[85] Qiao Zhang, Guo Yu, Chuanxiong Guo, Yingnong Dang, Nick Swanson, Xin-                         Data Summaries:
+     sheng Yang, Randolph Yao, Murali Chintalapati, Arvind Krishnamurthy, and                        <Summary 1>: {Summary content}, {Summary 2}: {Summary content}, …
+     Thomas Anderson. 2018. Deepview: Virtual disk failure diagnosis and pattern                     …
+     detection for azure. In 15th USENIX Symposium on Networked Systems Design and                 Analysis SOPs:
+     Implementation (NSDI 18). 519–532.                                                              Step 1: <Description>
+[86] Xuchao Zhang, Supriyo Ghosh, Chetan Bansal, Rujia Wang, Minghua Ma, Yu                          Step 2: <Description>
+     Kang, and Saravan Rajmohan. 2024. Automated root causing of cloud incidents                     …
+     using in-context learning with GPT-4. In Companion Proceedings of the 32nd ACM                Example #1:
+                                                                                                     Input: <Data summaries>
+     International Conference on the Foundations of Software Engineering. 266–277.
+                                                                                                     Summary: <Step-by-step analysis>
+[87] Hao Zheng, Chengyuan Huang, Xiangyu Han, Jiaqi Zheng, Xiaoliang Wang, Chen
+     Tian, Wanchun Dou, and Guihai Chen. 2024. 𝜇 Mon: Empowering Microsecond-                      Response Format:
+     level Network Monitoring with Wavelets. In Proceedings of the ACM SIGCOMM                       Step 1: <Analysis>, Step 2: <Analysis>, …
+                                                                                                     Conclusion: …
+     2024 Conference. 274–290.
+[88] Yu Zhou, Chen Sun, Hongqiang Harry Liu, Rui Miao, Shi Bai, Bo Li, Zhilong
+     Zheng, Lingjun Zhu, Zhen Shen, Yongqing Xi, et al. 2020. Flow event telemetry
+     on programmable data plane. In Proceedings of the Annual conference of the ACM
+                                                                                                   Figure 19: Prompt template for device anomaly analysis.
+     Special Interest Group on Data Communication on the applications, technologies,
+     architectures, and protocols for computer communication. 76–89.                           analyzed; (3) Summary guidelines: providing guidelines on how
+[89] Yang Zhou, Ying Zhang, Minlan Yu, Guangyu Wang, Dexter Cao, Eric Sung, and
+     Starsky Wong. 2022. Evolvable network telemetry at facebook. In 19th USENIX               to summarize; (4) One-shot example: providing an example of the
+     Symposium on Networked Systems Design and Implementation (NSDI 22). 961–975.              data along with the expected summary; (5) Response format: high-
+[90] Yibo Zhu, Nanxi Kang, Jiaxin Cao, Albert Greenberg, Guohan Lu, Ratul Mahajan,
+     Dave Maltz, Lihua Yuan, Ming Zhang, Ben Y Zhao, et al. 2015. Packet-level
+                                                                                               lighting the format of the response (i.e., alert summary). We also
+     telemetry in large datacenter networks. In Proceedings of the 2015 ACM Conference         share the template for single-device anomaly analysis (Pipeline 1
+     on Special Interest Group on Data Communication. 479–491.                                 Step 2) in Figure 19. Similarly, we first define the role of the agent
+[91] Danyang Zhuo, Monia Ghobadi, Ratul Mahajan, Klaus-Tycho Förster, Arvind
+     Krishnamurthy, and Thomas Anderson. 2017. Understanding and mitigating                    and describe the expected input (e.g., alert summary format). Then,
+     packet corruption in data center networks. In Proceedings of the Conference of the        we specify how to perform an analysis. One-shot example helps
+     ACM Special Interest Group on Data Communication. 362–375.                                the agent understand its role with in-context learning. At the end,
+                                                                                               response format is provided.
+                                  APPENDIX
+   Appendices are supporting material that has not been peer-                                  B      Input Examples
+reviewed. As supplementary materials, we provide additional de-                                The following example is an alert produced by the monitoring sys-
+tails, including prompt templates, monitoring data examples, details                           tem. As shown, the events have undergone aggregation, resulting in
+regarding fine-tuning, our interaction with operators, clarifications                          a semi-structured format that contains mostly human-readable tex-
+on the accuracy metric, explanations on some terms, and an experi-                             tual fields. This format incorporates preliminary classifications and
+ment on inference API calls. While the core paper is self-contained,                           statistics, eliminating the need for operators and BiAn to directly
+these materials offer more information for interested readers.                                 process raw time series data, numerical values, or charts.
+A     Prompt Templates                                                                     1   {
+                                                                                           2       "brief": "inter-pod circuit|CITY61-R1-VM-##-G1_CITY61-VM-GATE-
+                                                                                                         G2_GATE EGRESS|2/32 ANOMALY: BGP-down-Alert",
+                                                                                           3       "circuitGroupName": "CITY61-R1-VM-##-G1_CITY61-VM-GATE-G2_GATE
+                Reasoning Stage 1 - Monitor Alert Summary                                                EGRESS",
+  You are an experienced network operations engineer specializing in investigating         4       "clusterNameA": "CITY61-R1-VM-##-G1",
+  complex incidents in large-scale networks. Your task is to analyze monitoring alerts,    5       "clusterNameB": "CITY61-VM-GATE-G2",
+  extract key information, and generate a data summary.                                    6       "deviceNameA": "R1-VM-##-G1-1.CITY61",
+  Field Description:                                                                       7       "deviceNameB": "GATE-VM-4.CITY61",
+     Device Name: <Device A>                                                               8       "eventSource": "SYSLOG EVENT",
+     Event Details: …                                                                      9       "faultScenario": "LINK FLAPPING",
+     …                                                                                    10       "gmtCreate": "2024-09-20 16:03:11",
+  Summary Guidelines:                                                                     11       "gmtModified": "2024-09-20 16:03:12",
+   1. Ensure the summary is concise and clear.                                            12       "level": "2",
+   2. Include key information such as XXX, XXX, …                                         13       "scanObjs": "R1-VM-##-G1-1.CITY61#100GE1/0/5,R1-VM-##-G1-2.CITY61
+   3. Extract the relevant details without omission.                                                     #100GE1/0/5,GATE-VM-4.CITY61#HU1/12",
+  Example #1:                                                                             14       "type": "LINK_GROUP",
+    Input: <Monitoring log>                                                               15       "typeName": "[V2|P2][low freq] backbone link flapping"
+    Summary: …                                                                            16   },
+  Response Format:                                                                        17   {
+    Device Name: <Device A>                                                               18   ...
+    Digest: …                                                                             19   },
+                                                                                          20   ...
+  Figure 18: Prompt template for monitor alert summary.
+We apply various prompt engineering techniques when designing
+                                                                                               C       Fine-tuning
+prompts for the LLM agents in BiAn. Figure 18 shows the prompt                                 Training strategy. In practice, we find that combining data gener-
+template for monitor alert summary, Step 1 in Pipeline 1. The tem-                             ated for multiple different tasks into a single training set does not
+plate contains five parts: (1) Role definition: specifying the agent’s                         diminish the accuracy of the fine-tuned model across individual
+role; (2) Field description: describing the fields in the log to be                            tasks. In fact, this approach often leads to modest improvements in
+SIGCOMM ’25, September 8–11, 2025, Coimbra, Portugal                                                                              Chenxu Wang, Xumiao Zhang et al.
+
+
+performance. This finding is significant as it reduces the resource      In the context of error device localization, we frame the problem
+consumption for training and deploying models. In our current de-        as a special case of classification, where each sample (i.e., incident)
+ployment, we maintain only one fine-tuned model each for Step 1          contains exactly one positive instance, the true error device. We
+and Step 2.                                                              illustrate this with Table 2. Assume we have 𝑋 incidents and BiAn
+Hyper knobs. We have conducted a thorough exploration of the             successfully identifies the error device in 𝑌 of them. Without loss
+fine-tuning hyperparameters. We observe that richer training data        of generality, let the initial number of candidate devices be 𝐷, de-
+generally yields better performance of fine-tuned models while           termined by upstream monitoring and filtering tools. The accuracy
+larger batch sizes accelerate the training process. For most tasks,      is calculated as:
+a dataset of 2,000 examples per task is sufficient to achieve near-                         𝑇𝑃 +𝑇𝑁        𝑌 + (𝐷 − 1)𝑌       𝑌
+                                                                                                        =                 = ,                 (1)
+optimal performance, comparable to models trained on 5,000 ex-                                𝐷 ×𝑋              𝐷𝑋           𝑋
+amples. Interestingly, we also find that reducing the batch size         which reduces to the fraction of cases in which the system correctly
+enhances accuracy, with the best results achieved using a batch size     identifies the error device. This also allows us to derive other metrics.
+of 1.                                                                    For example, the false positive rate is:
+                                                                            𝐹𝑃       𝑋 −𝑌       1 𝑋 −𝑌         1       𝑌       1
+D     Interaction with Operators                                                  =          = (          ) = (1 − ) = (1 − 𝐴𝑐𝑐𝑢𝑟𝑎𝑐𝑦).
+                                                                          𝐷 ×𝑋        𝐷𝑋       𝐷      𝑋        𝐷       𝑋      𝐷
+                                                                                                                                              (2)
+Questionnaire. To evaluate operators’ satisfaction with BiAn,
+                                                                         Similarly, we can get the true positive rate, true negative rate, and
+we collected feedback focused on the clarity and usefulness of
+                                                                         false negative rate if needed.
+the explanations provided by BiAn. For medium- and high-risk
+incidents, they also assessed if critical information was included.      F               Inference API Calls
+As mentioned in §5.1, we used a 3-point scale: 0 (not helpful), 1
+(somewhat helpful), and 2 (very helpful). Experienced operators
+                                                                                    16                                       16
+participated in reviewing the outputs of BiAn. To gain more insights
+into the system’s performance in real-world operations, we also                     12                                       12
+                                                                         Time (s)
+
+
+
+
+                                                                                                                  Time (s)
+include the following questions in the questionnaire:                               8                                        8
+
+   1 Which types of incidents are handled inadequately?                             4                                        4
+   2 What problems should we prioritize to address next?
+   3 Was this case trivial to resolve?                                              0                                        0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+                                                                                              0
+
+
+
+
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                                                                       0
+                                                                                         00:0
+                                                                                         02:0
+                                                                                         04:0
+                                                                                         06:0
+                                                                                         08:0
+                                                                                         10:0
+                                                                                         12:0
+                                                                                         14:0
+                                                                                         16:0
+                                                                                         18:0
+                                                                                         20:0
+                                                                                         22:0
+
+
+
+
+                                                                                                                                  00:0
+                                                                                                                                  02:0
+                                                                                                                                  04:0
+                                                                                                                                  06:0
+                                                                                                                                  08:0
+                                                                                                                                  10:0
+                                                                                                                                  12:0
+                                                                                                                                  14:0
+                                                                                                                                  16:0
+                                                                                                                                  18:0
+                                                                                                                                  20:0
+                                                                                                                                  22:0
+   4 Whether trivial or not, was the explanation helpful?
+   5 If BiAn fails in this case, was the explanation for the top-1                   (a) Step 1: Alert summary.          (b) Step 2: Anomaly Analysis.
+  (incorrect) device reasonable? Any logical fallacies?
+                                                                                              Figure 20: Inference API call latency.
+Result display. Operators provide feedback on how to improve
+output formatting based on their typical reading patterns. Their sug-    In §7, we observed fluctuating latency when invoking Qwen’s in-
+gestions include adding bold titles at the top of push notifications,    ference APIs. This perceived latency consists of network latency,
+using collapsible views for detailed explanations, and embedding         task scheduling latency, and inference latency. The former two
+original monitor alerts. We have incorporated these recommenda-          may be related to the current background load on the Qwen plat-
+tions iteratively into BiAn to enhance result readability. In addition   form. Inference latency itself can be influenced by factors such as
+to LLM-based reasoning, BiAn also integrates relevant references         inference framework, acceleration methods, available resources for
+to better support operators in the decision-making process, includ-      inference, batching states of the inference task, hardware stragglers,
+ing links to tools for deeper analysis and data visualization (e.g.,     and dynamic scaling of underlying infrastructure components. To
+traffic statistics, packet loss rates). The resources enable operators   further investigate the fluctuating latency, we run an experiment:
+to make more informed decisions.                                         we repeatedly run inference tasks for the alert summary and device
+                                                                         anomaly analysis steps over a 24-hour period, 100 times per hour.
+Learning curve. A common barrier for our operators to adopting
+                                                                         As shown in Figure 20, while the Qwen API can provide a stable
+new tools is a steep learning curve or deviation from their existing
+                                                                         overall latency on average, the fluctuation in latency for individual
+practices. To minimize this, BiAn’s core design aligns with internal
+                                                                         calls remains substantial, potentially impacting latency-sensitive
+operational guidelines, ensuring acceptance by both experienced
+                                                                         inference tasks. For stable latency, we can consider adopting a
+and newly onboarded operators. As we maintain close collaboration
+                                                                         locally deployed, dedicated resource approach (see Figure 11 for
+with the NOC team throughput the development process, most
+                                                                         a comparison between local fine-tuned inference and Qwen API
+operators become proficient with BiAn after just a few real-world
+                                                                         invocation).
+cases.
+E    Accuracy
+
+    Table 2: Confusion matrix for error device localizaion.
+             Root Cause (Positive) Non-Root Cause (Negative)
+     True             𝑌                    (𝐷 − 1)𝑌
+     False          𝑋 −𝑌                (𝐷 − 1)(𝑋 − 𝑌 )
+

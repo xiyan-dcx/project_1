@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DiagnosisDetail } from '../../api/diagnosis'
 import { formatLabel } from '../../api/labels'
+import StatusBadge from '../StatusBadge.vue'
+import { getDiagnosticTone } from '../statusTones'
 
 const props = defineProps<{ diagnosis: DiagnosisDetail }>()
 </script>
@@ -10,7 +12,7 @@ const props = defineProps<{ diagnosis: DiagnosisDetail }>()
     <dl class="metrics">
       <div class="metric-card">
         <dt>整体严重度</dt>
-        <dd>{{ formatLabel(props.diagnosis.severity) }}</dd>
+        <dd><StatusBadge :tone="getDiagnosticTone(props.diagnosis.severity)" class="summary-severity-badge">{{ formatLabel(props.diagnosis.severity) }}</StatusBadge></dd>
       </div>
       <div class="metric-card">
         <dt>首要故障主机</dt>
@@ -85,6 +87,10 @@ dd {
 
 .host {
   font-size: 0.84375rem;
+}
+
+.summary-severity-badge[data-slot='badge'] {
+  font-size: inherit;
 }
 
 .section-block {
