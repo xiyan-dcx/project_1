@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head><link rel="stylesheet" href="/shared/research.css"><script src="/shared/research.js"></script>
+    <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var savedTheme = null;
+        try { savedTheme = localStorage.getItem('oms-theme'); } catch (error) {}
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = savedTheme === 'dark' || (savedTheme !== 'light' && prefersDark);
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>OMS · 运维诊断</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <script type="module" crossorigin src="/assets/index-zyNCPwnh.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/dayjs.min-Dl_pddJP.js">
+    <link rel="modulepreload" crossorigin href="/assets/runtime-core.esm-bundler-Cb8HZJGh.js">
+    <link rel="modulepreload" crossorigin href="/assets/client-DC2uWP7y.js">
+    <link rel="modulepreload" crossorigin href="/assets/_baseIsEqual-CUIoMSOb.js">
+    <link rel="modulepreload" crossorigin href="/assets/_baseSet-x6Hk11yo.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-global-config-PGkkY2Kk.js">
+    <link rel="modulepreload" crossorigin href="/assets/hasIn-VQYRhiH8.js">
+    <link rel="modulepreload" crossorigin href="/assets/pick-CIXr2G2j.js">
+    <link rel="modulepreload" crossorigin href="/assets/overlay-BntmNsKY.js">
+    <link rel="modulepreload" crossorigin href="/assets/_arrayEach-D_HpLtqV.js">
+    <link rel="modulepreload" crossorigin href="/assets/cloneDeep-RZIHIhhX.js">
+    <link rel="modulepreload" crossorigin href="/assets/_plugin-vue_export-helper-xhzgJ9C2.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-EKVQ3Fo9.css">
+  <link rel="stylesheet" href="/shared/system-switch.css"><script defer src="/shared/system-switch.js"></script></head>
+  <body data-snowapi-console="true" data-theme-font="sans" data-theme-radius="lg">
+    <div id="app"></div>
+  </body>
+</html>
